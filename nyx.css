@@ -264,3 +264,75 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
 }
 @media(max-width:380px){.cinema-player{min-height:270px}.player-controls{gap:7px;padding:10px}.player-time{display:none}}
 @media(prefers-reduced-motion:reduce){.cinema-player *{scroll-behavior:auto}}
+
+
+/* NYX Add-on Hub */
+.addon-hub-panel{grid-column:1/-1;min-width:0}
+.addon-hub-heading,.addon-list-heading,.stream-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.addon-hub-heading h2,.stream-section-heading h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:7px 0}
+.addon-hub-heading p,.stream-section-heading p{color:var(--muted);font-size:13px;line-height:1.7;margin:0;max-width:650px}
+.addon-hub-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(var(--accent-rgb),.35);border-radius:15px;color:var(--accent);background:rgba(var(--accent-rgb),.1);font-size:24px;flex:0 0 auto}
+.addon-install-form{margin:26px 0 30px;padding:20px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.07),transparent 70%)}
+.addon-install-form>label,.episode-source-picker label{display:block;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.5px;margin-bottom:9px}
+.addon-url-row{display:flex;gap:10px;min-width:0}
+.addon-url-row input,.episode-source-picker select{min-width:0;width:100%;height:46px;border:1px solid var(--line);border-radius:9px;background:#090a11;color:var(--text);padding:0 13px;font:inherit;font-size:13px;outline:none}
+.addon-url-row input:focus,.episode-source-picker select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.addon-form-status{font-size:11px;color:var(--muted);margin:11px 0 0;line-height:1.6}
+.addon-form-status.is-error{color:#ff9292}
+.addon-list-heading{align-items:center;margin-bottom:13px}
+.addon-list-heading h3{font-size:15px;margin:0}
+.addon-list-heading>span{font-size:11px;color:var(--muted)}
+.addon-list{display:grid;gap:10px}
+.addon-item{display:flex;align-items:center;gap:13px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#ffffff04}
+.addon-item-mark{width:39px;height:39px;display:grid;place-items:center;flex:0 0 auto;border-radius:11px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font-size:19px}
+.addon-item-copy{display:grid;gap:3px;min-width:0;flex:1}
+.addon-item-copy strong{font-size:13px;overflow-wrap:anywhere}
+.addon-item-copy span,.addon-item-copy small{font-size:10px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.addon-enabled{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;white-space:nowrap}
+.addon-enabled input{accent-color:var(--accent)}
+.addon-remove{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#b9aeb5;font-size:20px;cursor:pointer}
+.addon-remove:hover{border-color:#d66b78;color:#ff8e9b}
+.addon-empty,.addon-no-streams{display:grid;justify-items:center;text-align:center;gap:8px;padding:30px 18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.addon-empty>span{font-size:26px;color:var(--accent)}
+.addon-empty strong,.addon-no-streams strong{font-size:13px;color:var(--text)}
+.addon-empty p,.addon-no-streams p{font-size:11px;line-height:1.7;margin:0;max-width:460px}
+.addon-trust-note{margin-top:22px;padding:15px 17px;border-left:2px solid var(--accent);background:rgba(var(--accent-rgb),.055);border-radius:0 9px 9px 0}
+.addon-trust-note strong{font-size:11px}
+.addon-trust-note p{font-size:10px;line-height:1.7;color:var(--muted);margin:5px 0 0}
+.episode-source-picker{display:flex;align-items:flex-end;gap:14px;margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:13px;background:#ffffff04}
+.episode-source-picker>div{flex:1}
+.episode-source-picker h2{font-size:18px;margin:6px 0 0}
+.episode-source-picker label{width:min(220px,28%);margin:0}
+.episode-source-picker select{display:block;margin-top:8px}
+.stream-source-section{padding:30px 0;border-bottom:1px solid var(--line)}
+.stream-section-heading{align-items:flex-end;margin-bottom:17px}
+.stream-section-heading .text-action{white-space:nowrap;flex:0 0 auto}
+.stream-results{display:grid;gap:9px}
+.stream-loading{display:flex;align-items:center;justify-content:center;gap:12px;padding:25px;color:var(--muted);font-size:12px}
+.stream-option{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(110deg,#ffffff08,#ffffff02);color:var(--text);cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.stream-option:hover{border-color:rgba(var(--accent-rgb),.65);background:rgba(var(--accent-rgb),.07);transform:translateY(-1px)}
+.stream-option-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border-radius:12px;background:rgba(var(--accent-rgb),.13);color:var(--accent);font-size:17px}
+.stream-option-copy{display:grid;gap:3px;min-width:0;flex:1}
+.stream-option-copy strong{font-size:13px;overflow-wrap:anywhere}
+.stream-option-copy small,.stream-option-copy em{font-size:10px;color:var(--muted);font-style:normal;line-height:1.5;overflow-wrap:anywhere}
+.stream-option-action{font-size:10px;color:var(--accent);white-space:nowrap}
+.stream-option-action b{font-size:14px;margin-left:6px}
+.addon-no-streams{margin-top:8px}
+.addon-no-streams a{font-size:11px;color:var(--accent);text-decoration:none;margin-top:4px}
+.nyx-stream-video,.nyx-stream-embed{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+.cinema-player:has(.nyx-stream-video),.cinema-player:has(.nyx-stream-embed){display:block;min-height:0}
+@media(max-width:650px){
+ .addon-url-row{flex-direction:column}
+ .addon-url-row .button{width:100%}
+ .addon-item{gap:9px;padding:11px}
+ .addon-item-mark{width:33px;height:33px}
+ .addon-enabled{font-size:9px}
+ .addon-enabled span{display:none}
+ .episode-source-picker{align-items:stretch;flex-direction:column}
+ .episode-source-picker label{width:100%}
+ .stream-section-heading{align-items:flex-start;flex-direction:column}
+ .stream-option{gap:10px;padding:12px}
+ .stream-option-icon{width:36px;height:36px}
+ .stream-option-action{font-size:0}
+ .stream-option-action b{font-size:15px}
+}
