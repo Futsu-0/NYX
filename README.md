@@ -1,48 +1,57 @@
 # NYX
 
-NYX is a lightweight movie and TV discovery web app built with plain HTML, CSS and JavaScript. It uses The Movie Database (TMDB) API for catalogue data and poster artwork.
+NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, HTML and CSS. It uses [The Movie Database (TMDB)](https://www.themoviedb.org/) for catalogue data and artwork.
 
-## Project layout
+## Current architecture
 
-- `index.html` — home page shell and bottom/side navigation.
-- `Index.js` — home-page data loading, featured title, navigation and shared page helpers.
-- `Search.html` / `Search.js` — title search and TV-network discovery.
-- `Watchlist.html` / `Watchlist.js` — saved titles, stored in browser local storage.
-- `Settings.html` — currently a mostly static settings screen.
-- `Netflix.css` — shared responsive styling.
-- `Thumbnails/` — local image and icon assets.
+- `index.html` — the single application shell and navigation.
+- `app.js` — hash-based navigation, page rendering, search, title details and UI interactions.
+- `api.js` — centralized TMDB requests, response errors and image URL helpers.
+- `storage.js` — validated, versioned local watchlist storage.
+- `nyx.css` — responsive dark interface, cards, dialogs and loading/error states.
+- `config.example.js` — safe template for local API configuration.
+- `config.js` — your local key configuration; ignored by Git.
+- `.gitignore` — excludes credentials and generated/editor files.
 
-The app currently has no package manager or build step. It is a static front-end project.
+The previous separate page files and global scripts have been retired from the active app. The project has no build step or package dependencies.
 
 ## Run locally
 
-Use a local HTTP server rather than opening the HTML file directly. For example, from the project directory:
+1. Create a TMDB API key in your TMDB account.
+2. Copy `config.example.js` to `config.js`.
+3. Put your key in the `tmdbApiKey` value in `config.js`.
+4. From the project directory, start a local server:
 
-```bash
-python3 -m http.server 8000
-```
+   ```bash
+   python3 -m http.server 8000
+   ```
 
-Then open [http://localhost:8000](http://localhost:8000).
+5. Open [http://localhost:8000](http://localhost:8000).
 
-## API configuration and security
+Do not open `index.html` directly as a file: JavaScript modules require an HTTP server.
 
-NYX currently calls TMDB directly from browser JavaScript. A TMDB API key has previously been committed in client-side source. Treat that key as public: rotate it in the TMDB account and do not reuse it.
+## Security
 
-A browser-only app cannot keep an API secret. For a production deployment, route TMDB requests through a small server-side function or backend that stores the key in an environment variable. Do not commit credentials, private tokens, or local environment files.
+A TMDB key previously appeared in committed browser-side source. Treat it as compromised and rotate it in your TMDB account. Removing it from the latest files does not erase it from Git history.
 
-## Current maintenance notes
+The local `config.js` is excluded from new commits, but any key used in browser JavaScript is still visible to visitors through developer tools and network requests. This setup is suitable for local development, not for keeping a production secret. Before public deployment, move TMDB requests behind a server-side function or proxy and store the key in an environment variable.
 
-The codebase is an early vanilla-JavaScript implementation. Some screens are loaded into the home page dynamically while their scripts are also included as standalone page scripts. Before adding features, consolidate navigation and initialization so each screen has one clear entry point.
+## Features
 
-Other areas to address in the next cleanup passes:
+- Trending movies and series, anime discovery and top-rated movies.
+- Multi-search for movies and TV series.
+- Title detail dialog with overview, rating, cast and trailer when available.
+- Add/remove titles from a local watchlist.
+- Responsive layout for phones, tablets and desktops.
+- Loading, empty, missing-configuration and API-error states.
 
-1. Centralize TMDB request configuration and add consistent HTTP/API error handling.
-2. Consolidate duplicated movie/TV detail and bookmark rendering.
-3. Make watchlist reads/writes resilient to malformed or unavailable local storage.
-4. Make page navigation, browser back/forward, and direct links behave consistently.
-5. Add accessible labels, keyboard interaction, image fallbacks, and loading/empty/error states.
-6. Replace the external icon-kit dependency with local or inline icons where practical.
+## Notes and limitations
 
-## Status
+- Watchlist data is stored in the current browser only; it does not sync between devices.
+- TMDB may return no poster, overview, cast or trailer for some titles.
+- Search and discovery require a valid TMDB key and internet access.
+- No automated test suite or browser-based end-to-end test is configured yet. Validate the app locally after adding your key and before deployment.
 
-This README documents the current structure and known technical debt. It does not claim that every screen or feature has been fully tested.
+## Attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
