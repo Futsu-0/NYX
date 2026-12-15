@@ -8,14 +8,18 @@ import { resolvePlayback } from "./server/playback.js";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8000);
 const HOST = process.env.HOST || "127.0.0.1";
+const SUPABASE_URL = process.env.SUPABASE_URL?.trim() || "";
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || "";
+const tmdbBuckets = new Map();
+function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
+function securityHeaders(){return { "x-content-type-options":"nosniff", "referrer-policy":"strict-origin-when-cross-origin", "x-frame-options":"DENY", "permissions-policy":"camera=(), microphone=(), geolocation=()", "cross-origin-opener-policy":"same-origin" };}
 const TMDB_API_KEY = process.env.TMDB_API_KEY?.trim();
 
 const send = (res, status, body) => {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    "access-control-allow-origin": "same-origin",
-    "x-content-type-options": "nosniff"
+    ...securityHeaders()
   });
   res.end(JSON.stringify(body));
 };
@@ -56,7 +60,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readFile(safePath);
       const ext = path.extname(safePath).toLowerCase();
       const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon" };
-      res.writeHead(200, { "content-type": types[ext] || "application/octet-stream", "x-content-type-options": "nosniff" });
+      res.writeHead(200, { ...securityHeaders(), "content-type": types[ext] || "application/octet-stream", "cache-control": ext === ".html" || requestedPath === "/config.js" ? "no-store" : "public, max-age=3600" });
       return res.end(body);
     } catch { /* fall through to the JSON 404 */ }
   }
