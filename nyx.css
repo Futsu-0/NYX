@@ -220,3 +220,47 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
   .hero-stage{height:430px;min-height:0}
   .hero-slide{padding-top:24px;padding-bottom:48px}
 }
+
+
+/* NYX cinema playback foundation */
+.playback-page{width:min(100% - 40px,1440px);margin:0 auto;padding:22px 0 72px;min-width:0}
+.playback-back{margin:0 0 24px;display:inline-flex}
+.playback-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 22px}
+.playback-heading h1{font-size:clamp(28px,4vw,48px);letter-spacing:-1.8px;margin:8px 0 4px;overflow-wrap:anywhere}
+.playback-heading p{margin:0;color:var(--muted);font-size:13px}
+.playback-status{display:inline-flex;align-items:center;gap:8px;color:#b8c7c0;font-size:11px;white-space:nowrap;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#ffffff08}
+.playback-status i{width:7px;height:7px;border-radius:50%;background:#79d6a2;box-shadow:0 0 12px #79d6a277}
+.cinema-player{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;min-height:clamp(330px,58vw,720px);aspect-ratio:16/9;max-height:76vh;border:1px solid #ffffff1a;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,rgba(var(--accent-rgb),.17),transparent 48%),linear-gradient(135deg,#171925,#08090e 65%);box-shadow:0 28px 90px #0008}
+.cinema-player:before{content:"";position:absolute;inset:-30px;background-image:var(--player-backdrop);background-size:cover;background-position:center;filter:blur(24px) brightness(.25) saturate(.65);transform:scale(1.12);z-index:-2}
+.player-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#08090ed9,transparent 65%),linear-gradient(0deg,#08090ee8,transparent 28%,#08090e30);z-index:-1}
+.player-poster{position:absolute;left:clamp(20px,5vw,70px);top:50%;transform:translateY(-50%);width:clamp(100px,14vw,190px);aspect-ratio:2/3;border-radius:12px;overflow:hidden;opacity:.28;box-shadow:0 16px 50px #0008}
+.player-poster img{width:100%;height:100%;object-fit:cover}
+.player-message{width:min(560px,calc(100% - 36px));text-align:center;padding:24px 20px;display:flex;align-items:center;flex-direction:column;gap:12px}
+.player-play-mark{width:68px;height:68px;display:grid;place-items:center;padding-left:5px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.65);background:rgba(var(--accent-rgb),.17);color:var(--accent);font-size:22px;box-shadow:0 0 55px rgba(var(--accent-rgb),.16)}
+.player-message strong{font-size:clamp(18px,2.5vw,27px);letter-spacing:-.6px}
+.player-message p{max-width:460px;color:#b4b5c3;font-size:13px;line-height:1.75;margin:0}
+.player-coming{font-size:9px;letter-spacing:1.7px;font-weight:800;color:var(--accent);margin-top:5px}
+.player-controls{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:20px 24px;background:linear-gradient(0deg,#05060bed,transparent);color:#c6c7d1}
+.player-control{width:30px;height:30px;border:0;background:transparent;color:#aaa;font-size:19px;opacity:.45}
+.player-track{height:3px;background:#ffffff30;border-radius:9px;flex:1;overflow:hidden}
+.player-track span{display:block;width:0;height:100%;background:var(--accent)}
+.player-time{font-size:10px;color:#a5a6b2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.playback-info{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 4px;border-bottom:1px solid var(--line)}
+.playback-info h2{font-size:19px;margin:7px 0}
+.playback-info p{max-width:720px;color:var(--muted);font-size:13px;line-height:1.75;margin:0}
+.playback-info .button{flex:0 0 auto}
+.play-title-button{display:inline-flex;align-items:center;gap:10px}
+@media(max-width:650px){
+ .playback-page{width:calc(100% - 28px);padding-top:15px}
+ .playback-heading{align-items:flex-start;flex-direction:column;gap:12px}
+ .cinema-player{min-height:300px;aspect-ratio:16/10;border-radius:11px}
+ .player-poster{left:12px;width:85px;opacity:.18}
+ .player-message{padding:20px 10px}
+ .player-play-mark{width:54px;height:54px;font-size:18px}
+ .player-message p{font-size:12px}
+ .player-controls{gap:9px;padding:13px}
+ .player-time{font-size:9px}
+ .playback-info{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:380px){.cinema-player{min-height:270px}.player-controls{gap:7px;padding:10px}.player-time{display:none}}
+@media(prefers-reduced-motion:reduce){.cinema-player *{scroll-behavior:auto}}
