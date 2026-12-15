@@ -69,8 +69,15 @@ export async function installAddon(input) {
   return addon;
 }
 
-export function removeAddon(url) {
-  writeAddons(readAddons().filter(x => x.url !== url));
+export function removeAddon(identifier) {
+  const target = String(identifier || "").trim();
+  const remaining = readAddons().filter(addon => {
+    const sameId = addon.manifest?.id && String(addon.manifest.id) === target;
+    const sameUrl = addon.url === target;
+    return !sameId && !sameUrl;
+  });
+  writeAddons(remaining);
+  return remaining;
 }
 
 export function setAddonEnabled(url, enabled) {
