@@ -242,7 +242,7 @@ window.addEventListener("scroll", function() {
 
     if (settingsButton) {
         settingsButton.addEventListener('click', () => {
-            loadPage('settings.html');
+            loadPage('Settings.html');
         });
     }
     
