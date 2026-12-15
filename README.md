@@ -7,7 +7,7 @@ NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, H
 - `index.html` — the single application shell and navigation.
 - `app.js` — hash-based navigation, page rendering, search, title details and UI interactions.
 - `api.js` — centralized TMDB requests, response errors and image URL helpers.
-- `storage.js` — validated, versioned local watchlist storage.
+- `storage.js` — profile-aware watchlists and viewing history, with migration from the earlier single-list format.
 - `nyx.css` — responsive dark interface, cards, dialogs and loading/error states.
 - `config.example.js` — safe template for local API configuration.
 - `config.js` — your local key configuration; ignored by Git.
@@ -17,16 +17,16 @@ The previous separate page files and global scripts have been retired from the a
 
 ## Run locally
 
-1. Create a TMDB API key in your TMDB account.
-2. Copy `config.example.js` to `config.js`.
-3. Put your key in the `tmdbApiKey` value in `config.js`.
-4. From the project directory, start a local server:
+1. Install Node.js 18 or newer.
+2. Keep your local `config.js` beside `package.json` (it contains your Supabase project URL and publishable key; it is ignored by Git).
+3. In PowerShell, set your private TMDB key and start the backend from the folder containing `package.json`:
 
-   ```bash
-   python3 -m http.server 8000
+   ```powershell
+   $env:TMDB_API_KEY="YOUR_TMDB_API_KEY"
+   npm.cmd start
    ```
 
-5. Open [http://localhost:8000](http://localhost:8000).
+4. Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Keep the PowerShell window open while using NYX.
 
 Do not open `index.html` directly as a file: JavaScript modules require an HTTP server.
 
@@ -34,7 +34,7 @@ Do not open `index.html` directly as a file: JavaScript modules require an HTTP 
 
 A TMDB key previously appeared in committed browser-side source. Treat it as compromised and rotate it in your TMDB account. Removing it from the latest files does not erase it from Git history.
 
-The local `config.js` is excluded from new commits, but any key used in browser JavaScript is still visible to visitors through developer tools and network requests. This setup is suitable for local development, not for keeping a production secret. Before public deployment, move TMDB requests behind a server-side function or proxy and store the key in an environment variable.
+The local `config.js` is excluded from new commits. The current app uses the same-origin Node proxy for TMDB requests; keep `TMDB_API_KEY` in the server environment. A TMDB key in browser config is only used as a localhost fallback and is visible to the browser. Never put a TMDB key or Supabase service-role/secret key in a public deployment.
 
 ## Features
 
@@ -47,10 +47,10 @@ The local `config.js` is excluded from new commits, but any key used in browser 
 
 ## Notes and limitations
 
-- Watchlist data is stored in the current browser only; it does not sync between devices.
+- Profiles and viewing data are stored locally and included in the existing Supabase account snapshot when cloud sync is enabled.
 - TMDB may return no poster, overview, cast or trailer for some titles.
 - Search and discovery require a valid TMDB key and internet access.
-- No automated test suite or browser-based end-to-end test is configured yet. Validate the app locally after adding your key and before deployment.
+- GitHub Actions runs JavaScript syntax checks and storage tests. A full browser-based end-to-end playback test still requires testing with real, authorized add-ons and source formats.
 
 ## Attribution
 
@@ -84,7 +84,7 @@ Linux/macOS:
 TMDB_API_KEY="YOUR_TMDB_API_KEY" npm run server
 ```
 
-Open `http://localhost:8000/api/health` to check the server. The existing static Live Server workflow and local `config.js` remain supported while migrating development to the backend. The current browser TMDB client has not yet been switched to the proxy, so the new proxy is available as the secure integration foundation rather than an enforced runtime dependency.
+Open `http://127.0.0.1:8000/api/health` to check the server. The browser uses the same-origin TMDB proxy by default. A direct-key fallback is permitted only on localhost for development.
 
 **Important:** no copyrighted movie sources are bundled, scraped, or fabricated. A provider adapter should only return playback URLs/embeds that NYX is authorized to use.
 
