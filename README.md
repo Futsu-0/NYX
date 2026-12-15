@@ -111,3 +111,31 @@ Only install add-ons you trust. Third-party add-ons and the sources they return 
 - YouTube embeds start with their own controls rather than forced autoplay, avoiding browser autoplay-with-audio restrictions.
 - Optional Supabase Auth supports Google OAuth and email/password. Configure \`supabaseUrl\` and \`supabaseAnonKey\` in local \`config.js\`, run \`supabase/schema.sql\` in the Supabase SQL editor, and enable Google as an Auth provider in Supabase. The SQL uses per-user Row Level Security.
 - After account setup, NYX syncs the user's watchlist, installed add-ons and appearance preferences. The Supabase anon key is public by design; never put a Supabase service-role key in browser code.
+
+## Profiles, Continue Watching and recommendations
+
+- Up to six profiles can live under one NYX login. Each profile has its own watchlist and viewing progress.
+- Continue Watching records progress for browser-playable direct video sources and offers a resume entry on the home page. Progress is saved periodically; YouTube embeds and external-provider pages do not expose playback progress to NYX.
+- The homepage can use genres from a profile's saved titles and viewing history to request a lightweight TMDB recommendation shelf. It falls back to the standard catalogue when there is not enough taste data.
+- Profile data is included in the existing Supabase per-user cloud snapshot. The first profile migrates the older single watchlist when the new profile store is first opened.
+
+## Production deployment
+
+NYX is a Node 18+ application. A hosting platform should run `npm start` and provide these environment variables:
+
+- `TMDB_API_KEY` — private TMDB API key used only by the server-side proxy.
+- `SUPABASE_URL` — Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (public client key; never use a service-role/secret key).
+- `PORT` — supplied by most hosting platforms.
+- `HOST=0.0.0.0` — bind to the platform's network interface.
+
+The server generates `/config.js` from the Supabase public environment values when both are configured. The TMDB key is not sent to the browser. Direct TMDB-key fallback is restricted to localhost development. Configure the production site URL and OAuth redirect URL in Supabase Auth before enabling public sign-in.
+
+The server adds basic security response headers and a per-IP in-memory request limit for TMDB proxy traffic. This is a lightweight baseline, not a substitute for a managed edge/WAF rate limiter, monitoring, backups, HTTPS termination, and review of your hosting platform's security settings. Use HTTPS in production. Do not commit local `config.js`, Supabase secrets, or API keys.
+
+Before launch:
+1. Rotate any TMDB key that has ever been committed or pasted into a public place.
+2. Confirm Supabase Row Level Security and authenticated-user grants remain enabled using `supabase/schema.sql`.
+3. Add the production domain to Supabase Auth's Site URL and allowed redirect URLs.
+4. Verify sign-in, cross-device profile sync, add-on CORS, playback compatibility and mobile layout on the deployed domain.
+5. Review the licensing and privacy implications of every third-party add-on users choose to install.
