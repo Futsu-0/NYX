@@ -1,5 +1,5 @@
 import { tmdb, posterUrl, titleOf, yearOf, mediaTypeOf, hasApiKey } from "./api.js";
-import { readWatchlist, isSaved, toggleSaved, readProfiles, activeProfile, createProfile, switchProfile, deleteProfile, readHistory, saveProgress, clearHistory } from "./storage.js";
+import { readWatchlist, isSaved, toggleSaved, readProfiles, activeProfile, createProfile, switchProfile, deleteProfile, readHistory, saveProgress, clearHistory, clearWatchlist } from "./storage.js";
 import { installAddon, removeAddon, setAddonEnabled, installedAddons, findAddonStreams } from "./addons.js";
 import { mountAccountPanel } from "./account.js";
 
@@ -58,7 +58,7 @@ function settings(){
  document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.accent;if(!["violet","blue","ember","mint"].includes(next)||next===config.accent)return;config.accent=next;localStorage.setItem("nyx.accent",next);window.dispatchEvent(new Event("nyx:local-data-changed"));applyPrefs();document.querySelectorAll("[data-accent]").forEach(swatch=>{const selected=swatch===b;swatch.classList.toggle("selected",selected);swatch.setAttribute("aria-pressed",String(selected))})}));
  document.querySelectorAll("[data-density]").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.density;if(!["comfortable","compact"].includes(next)||next===config.density)return;config.density=next;localStorage.setItem("nyx.density",next);window.dispatchEvent(new Event("nyx:local-data-changed"));applyPrefs();document.querySelectorAll("[data-density]").forEach(choice=>{const selected=choice===b;choice.classList.toggle("selected",selected);choice.setAttribute("aria-pressed",String(selected))})}));
  document.querySelector("#motion-toggle").addEventListener("change",e=>{config.motion=e.target.checked;localStorage.setItem("nyx.motion",config.motion?"on":"off");window.dispatchEvent(new Event("nyx:local-data-changed"));applyPrefs()});
- document.querySelector("#clear-list").addEventListener("click",()=>{if(confirm("Remove all saved titles from this browser?")){localStorage.removeItem("nyx.watchlist.v1");window.dispatchEvent(new Event("nyx:local-data-changed"));notify("Watchlist cleared.");settings()}});
+ document.querySelector("#clear-list").addEventListener("click",()=>{if(confirm("Remove all saved titles from this profile?")){clearWatchlist();notify("Watchlist cleared.");settings()}});
  const form=document.querySelector("#addon-install-form"),urlInput=document.querySelector("#addon-url"),status=document.querySelector("#addon-status"),list=document.querySelector("#addon-list"),install=document.querySelector("#install-addon");
  form.addEventListener("submit",async e=>{e.preventDefault();install.disabled=true;install.textContent="Checking…";status.textContent="Checking the manifest and add-on capabilities…";status.className="addon-form-status";try{const addon=await installAddon(urlInput.value);notify(addon.manifest.name+" installed.");settings()}catch(error){status.textContent=error.message;status.classList.add("is-error");install.disabled=false;install.textContent="Add add-on"}});
  list.querySelectorAll("[data-addon-toggle]").forEach(input=>input.addEventListener("change",()=>{const item=input.closest("[data-addon-url]");setAddonEnabled(item.dataset.addonUrl,input.checked);item.querySelector(".addon-item-copy small").textContent=(item.querySelector(".addon-item-copy small").textContent.split(" · ")[0])+" · "+(input.checked?"Enabled":"Disabled");notify(input.checked?"Add-on enabled.":"Add-on disabled.")}));
@@ -71,7 +71,7 @@ async function playback(type,id){
  try{
   const [x,external]=await Promise.all([tmdb(`/${type}/${encodeURIComponent(id)}`),tmdb(`/${type}/${encodeURIComponent(id)}/external_ids`).catch(()=>({}))]);
   if(navId!==navigationSequence)return;
-  const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",poster=x.poster_path?posterUrl(x.poster_path,"w500"):"",imdb=external.imdb_id||"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),progressItem={id:x.id,media_type:type,title:name,poster_path:x.poster_path,backdrop_path:x.backdrop_path,overview:x.overview};
+  const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",poster=x.poster_path?posterUrl(x.poster_path,"w500"):"",imdb=external.imdb_id||"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),progressItem={id:x.id,media_type:type,title:name,poster_path:x.poster_path,backdrop_path:x.backdrop_path,overview:x.overview,genre_ids:x.genres?.map(g=>g.id)||[]};
   const seasons=(x.seasons||[]).filter(season=>season.season_number>0);
   setPage(`<main class="playback-page">
    <a class="back-link playback-back" href="#title/${type}/${encodeURIComponent(id)}">← Back to title</a>
@@ -106,7 +106,7 @@ async function playback(type,id){
    episodeSelect.innerHTML='<option value="">Loading…</option>';
    try{const data=await tmdb(`/tv/${encodeURIComponent(id)}/season/${selectedSeason}`);if(request!==seasonRequest||navId!==navigationSequence)return;
     const episodes=data.episodes||[];episodeSelect.innerHTML=episodes.map(ep=>`<option value="${ep.episode_number}">E${String(ep.episode_number).padStart(2,"0")} · ${esc(ep.name)}</option>`).join("")||'<option value="">No episodes found</option>';
-    selectedEpisode=episodes[0]?.episode_number||1;await queryStreams();
+    selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;episodeSelect.value=String(selectedEpisode);await queryStreams();
    }catch(error){episodeSelect.innerHTML='<option value="">Unable to load episodes</option>';results.innerHTML=`<div class="addon-no-streams"><p>${esc(error.message)}</p></div>`}
   };
   if(type==="tv"){
