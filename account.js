@@ -3,11 +3,28 @@ let clientPromise=null,activeUser=null,syncTimer=null;
 const preferenceKeys=new Set(["nyx.accent","nyx.density","nyx.motion"]);
 function readSnapshot(){const result={};for(const key of KEYS){const raw=localStorage.getItem(key);if(raw===null){result[key]=null;continue}if(preferenceKeys.has(key)){result[key]=raw;continue}try{result[key]=JSON.parse(raw)}catch{result[key]=null}}return result}
 function applySnapshot(data){for(const key of KEYS){const value=data&&data[key];if(value===null||value===undefined){localStorage.removeItem(key)}else{localStorage.setItem(key,preferenceKeys.has(key)?String(value):JSON.stringify(value))}}window.dispatchEvent(new Event("nyx:cloud-data-restored"))}
-async function getClient(){const cfg=window.NYX_CONFIG||{};if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||String(cfg.supabaseUrl).includes("PASTE_")||String(cfg.supabaseAnonKey).includes("PASTE_"))return null;if(!clientPromise){clientPromise=import("https://esm.sh/@supabase/supabase-js@2").then(({createClient})=>createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}))}return clientPromise}
+async function getClient(){const cfg=window.NYX_CONFIG||{};if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||String(cfg.supabaseUrl).includes("PASTE_")||String(cfg.supabaseAnonKey).includes("PASTE_"))return null;if(!clientPromise){clientPromise=import("https://esm.sh/@supabase/supabase-js@2").then(({createClient})=>createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}))}return clientPromise}
 async function syncUserData(client,user){const result=await client.from("nyx_user_data").select("data").eq("user_id",user.id).maybeSingle();if(result.error)throw result.error;if(result.data&&result.data.data){applySnapshot(result.data.data)}else{const saved=await client.from("nyx_user_data").upsert({user_id:user.id,data:readSnapshot(),updated_at:new Date().toISOString()});if(saved.error)throw saved.error}activeUser=user}
 async function syncNow(){if(!activeUser)return;const client=await getClient();if(!client)return;const result=await client.from("nyx_user_data").upsert({user_id:activeUser.id,data:readSnapshot(),updated_at:new Date().toISOString()});if(result.error)throw result.error}
 window.addEventListener("nyx:local-data-changed",()=>{if(!activeUser)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow().catch(()=>{}),900)});
+async function finishOAuthCallback(client){
+ const params=new URLSearchParams(location.search),code=params.get("code");
+ if(code){
+  const result=await client.auth.exchangeCodeForSession(code);
+  if(result.error)throw result.error;
+  params.delete("code");
+  const query=params.toString();
+  history.replaceState(history.state,"",location.pathname+(query?"?"+query:"")+location.hash);
+ }
+ const error=params.get("error_description")||params.get("error");
+ if(error)throw new Error(decodeURIComponent(error.replace(/\+/g," ")));
+}
 export async function mountAccountPanel(target,onRefresh=()=>{}){if(!target)return;const client=await getClient();if(!client){target.innerHTML='<span class="eyebrow">YOUR NYX ACCOUNT</span><h2>Your cinema, everywhere.</h2><p>Cloud accounts need a Supabase project. Add its project URL and public anon key to your local config.js, then run the SQL in supabase/schema.sql. Google sign-in also needs the Google provider enabled in Supabase.</p><span class="account-status">Cloud sync not configured yet</span>';return}
+ try{await finishOAuthCallback(client)}catch(error){
+  target.innerHTML='<span class="eyebrow">YOUR NYX ACCOUNT</span><h2>Sign-in needs attention.</h2><p class="account-status"></p><p>Please try Google sign-in again. The callback could not be completed.</p>';
+  target.querySelector(".account-status").textContent=error.message;
+  return;
+ }
  const render=async()=>{const sessionResult=await client.auth.getSession();const user=sessionResult.data.session&&sessionResult.data.session.user;activeUser=user||null;
  if(user){target.innerHTML='<span class="eyebrow">YOUR NYX ACCOUNT</span><h2>Welcome back.</h2><p class="account-email"></p><div class="account-actions"><button class="button button-secondary" id="account-sync">Sync now</button><button class="button button-secondary" id="account-signout">Sign out</button></div><p class="account-status" id="account-status">Your NYX data is linked to this account.</p>';target.querySelector(".account-email").textContent=user.email||"Signed in";target.querySelector("#account-sync").addEventListener("click",async()=>{const status=target.querySelector("#account-status");status.textContent="Syncing…";try{await syncNow();status.textContent="Your NYX data is up to date."}catch(error){status.textContent=error.message}});target.querySelector("#account-signout").addEventListener("click",async()=>{const result=await client.auth.signOut();if(result.error)target.querySelector("#account-status").textContent=result.error.message;else{activeUser=null;await render()}});return}
  target.innerHTML='<span class="eyebrow">YOUR NYX ACCOUNT</span><h2>Your cinema, everywhere.</h2><p>Sign in to keep your watchlist, installed add-ons and appearance settings synced across devices.</p><button class="button account-google" id="account-google">Continue with Google</button><form id="account-login-form" class="account-form"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" minlength="8" required></label><div class="account-actions"><button class="button" type="submit">Sign in</button><button class="button button-secondary" id="account-signup" type="button">Create account</button></div></form><p class="account-status" id="account-status" aria-live="polite">Use Google or your email address.</p>';
