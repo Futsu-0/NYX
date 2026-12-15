@@ -14,3 +14,8 @@ create policy "Users can insert their own NYX data"
   on public.nyx_user_data for insert with check (auth.uid() = user_id);
 create policy "Users can update their own NYX data"
   on public.nyx_user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Allow signed-in users to reach the table. Row Level Security above
+-- still restricts every operation to the user's own user_id.
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.nyx_user_data to authenticated;
