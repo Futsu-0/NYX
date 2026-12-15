@@ -24,6 +24,7 @@ function readAddons() {
 
 function writeAddons(addons) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(addons));
+  window.dispatchEvent(new Event("nyx:local-data-changed"));
   return addons;
 }
 
