@@ -1,12 +1,12 @@
 const KEYS=["nyx.watchlist.v1","nyx.profiles.v1","nyx.addons.v1","nyx.accent","nyx.density","nyx.motion"];
-let clientPromise=null,activeUser=null,syncTimer=null;
+let clientPromise=null,activeUser=null,syncTimer=null,localRevision=0,syncQueue=Promise.resolve();
 const preferenceKeys=new Set(["nyx.accent","nyx.density","nyx.motion"]);
 function readSnapshot(){const result={};for(const key of KEYS){const raw=localStorage.getItem(key);if(raw===null){result[key]=null;continue}if(preferenceKeys.has(key)){result[key]=raw;continue}try{result[key]=JSON.parse(raw)}catch{result[key]=null}}return result}
 function applySnapshot(data){for(const key of KEYS){const value=data&&data[key];if(value===null||value===undefined){localStorage.removeItem(key)}else{localStorage.setItem(key,preferenceKeys.has(key)?String(value):JSON.stringify(value))}}window.dispatchEvent(new Event("nyx:cloud-data-restored"))}
 async function getClient(){const cfg=window.NYX_CONFIG||{};if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||String(cfg.supabaseUrl).includes("PASTE_")||String(cfg.supabaseAnonKey).includes("PASTE_"))return null;if(!clientPromise){clientPromise=import("https://esm.sh/@supabase/supabase-js@2").then(({createClient})=>createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:"pkce"}}))}return clientPromise}
-async function syncUserData(client,user){const result=await client.from("nyx_user_data").select("data").eq("user_id",user.id).maybeSingle();if(result.error)throw result.error;if(result.data&&result.data.data){applySnapshot(result.data.data)}else{const saved=await client.from("nyx_user_data").upsert({user_id:user.id,data:readSnapshot(),updated_at:new Date().toISOString()});if(saved.error)throw saved.error}activeUser=user}
-async function syncNow(){if(!activeUser)return;const client=await getClient();if(!client)return;const result=await client.from("nyx_user_data").upsert({user_id:activeUser.id,data:readSnapshot(),updated_at:new Date().toISOString()});if(result.error)throw result.error}
-window.addEventListener("nyx:local-data-changed",()=>{if(!activeUser)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow().catch(()=>{}),900)});
+async function syncUserData(client,user){const revisionAtStart=localRevision;const result=await client.from("nyx_user_data").select("data").eq("user_id",user.id).maybeSingle();if(result.error)throw result.error;activeUser=user;if(result.data&&result.data.data){if(localRevision===revisionAtStart){applySnapshot(result.data.data)}else{await syncNow()}}else{await syncNow()}}
+function syncNow(){if(!activeUser)return Promise.resolve();const user=activeUser;syncQueue=syncQueue.catch(()=>{}).then(async()=>{const client=await getClient();if(!client)return;const result=await client.from("nyx_user_data").upsert({user_id:user.id,data:readSnapshot(),updated_at:new Date().toISOString()});if(result.error)throw result.error});return syncQueue}
+window.addEventListener("nyx:local-data-changed",()=>{localRevision++;if(!activeUser)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow().catch(()=>{}),900)});
 async function finishOAuthCallback(client){
  const params=new URLSearchParams(location.search),code=params.get("code");
  if(code){
