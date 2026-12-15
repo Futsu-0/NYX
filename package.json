@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check api.js && node --check storage.js && node --check server.mjs && node --check server/playback.js",
+    "check": "node --check app.js && node --check addons.js && node --check api.js && node --check storage.js && node --check server.mjs && node --check server/playback.js",
     "test": "node --test",
     "server": "node server.mjs"
   }
