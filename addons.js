@@ -107,6 +107,8 @@ export async function findAddonStreams(type, id) {
         } catch { /* invalid source is retained as unavailable metadata */ }
       }
       const ytId = typeof stream.ytId === "string" ? stream.ytId : "";
+      let externalUrl = "";
+      if (typeof stream.externalUrl === "string") { try { const parsed = new URL(stream.externalUrl); if (["https:", "http:"].includes(parsed.protocol)) externalUrl = parsed.href; } catch { /* invalid external target */ } }
       return {
         id: `${addon.manifest.id}:${index}:${ytId || playableUrl}`,
         addonName: addon.manifest.name,
@@ -114,6 +116,7 @@ export async function findAddonStreams(type, id) {
         description: String(stream.description || "").slice(0, 300),
         url: playableUrl,
         ytId,
+        externalUrl,
         subtitles: Array.isArray(stream.subtitles) ? stream.subtitles.filter(s => s && typeof s.url === "string" && /^https?:/i.test(s.url)) : [],
         infoHash: Boolean(stream.infoHash),
         behaviorHints: stream.behaviorHints || {}
