@@ -55,3 +55,35 @@ The local `config.js` is excluded from new commits, but any key used in browser 
 ## Attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+
+## Playback and backend foundation
+
+The title details page now has a **Play title** action that opens a dedicated, responsive NYX cinema page. This is currently a playback shell, not a source of full movies: it deliberately displays a clear unavailable-source state until an authorized provider is configured. The player layout is designed to host provider embeds or direct HLS/MP4 playback later without tying the interface to one provider.
+
+A lightweight Node.js backend is included:
+
+- `server.mjs` — built-in Node HTTP server; no framework or install step.
+- `server/playback.js` — provider-independent playback resolver contract. It returns an explicit unavailable result until an authorized source adapter is configured.
+- `/api/health` — backend health check.
+- `/api/tmdb/*` — server-side TMDB proxy; reads `TMDB_API_KEY` from the environment and never sends it to the browser.
+- `/api/playback/:type/:id` — playback-source resolution endpoint.
+
+### Run the backend locally
+
+Install Node.js 18 or newer, then set your TMDB key in the environment (do not commit it):
+
+PowerShell:
+```powershell
+$env:TMDB_API_KEY="YOUR_TMDB_API_KEY"
+npm run server
+```
+
+Linux/macOS:
+```bash
+TMDB_API_KEY="YOUR_TMDB_API_KEY" npm run server
+```
+
+Open `http://localhost:8000/api/health` to check the server. The existing static Live Server workflow and local `config.js` remain supported while migrating development to the backend. The current browser TMDB client has not yet been switched to the proxy, so the new proxy is available as the secure integration foundation rather than an enforced runtime dependency.
+
+**Important:** no copyrighted movie sources are bundled, scraped, or fabricated. A provider adapter should only return playback URLs/embeds that NYX is authorized to use.
