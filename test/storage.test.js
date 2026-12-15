@@ -31,5 +31,5 @@ test("clears only the active profile's lists and protects the last profile",()=>
   storage.clearWatchlist();storage.clearHistory();
   assert.equal(storage.readWatchlist().length,0);
   assert.equal(storage.readHistory().length,0);
-  assert.throws(()=>storage.deleteProfile(storage.activeProfile().id),/at least one profile/);
+  storage.deleteProfile(storage.activeProfile().id);assert.equal(storage.readProfiles().profiles.length,1);assert.throws(()=>storage.deleteProfile(storage.activeProfile().id),/at least one profile/);
 });
