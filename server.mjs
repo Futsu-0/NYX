@@ -1,7 +1,11 @@
 import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { URL } from "node:url";
 import { resolvePlayback } from "./server/playback.js";
 
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8000);
 const HOST = process.env.HOST || "127.0.0.1";
 const TMDB_API_KEY = process.env.TMDB_API_KEY?.trim();
@@ -43,6 +47,18 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return send(res, 502, { error: "TMDB could not be reached. Try again shortly." });
     }
+  }
+  // Serve the vanilla frontend from the same origin as the API.
+  const requestedPath = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
+  const safePath = path.resolve(ROOT, "." + requestedPath);
+  if (safePath.startsWith(ROOT + path.sep) && !requestedPath.split("/").some(part => part.startsWith("."))) {
+    try {
+      const body = await readFile(safePath);
+      const ext = path.extname(safePath).toLowerCase();
+      const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon" };
+      res.writeHead(200, { "content-type": types[ext] || "application/octet-stream", "x-content-type-options": "nosniff" });
+      return res.end(body);
+    } catch { /* fall through to the JSON 404 */ }
   }
   return send(res, 404, { error: "Route not found." });
 });
