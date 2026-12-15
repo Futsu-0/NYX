@@ -78,7 +78,7 @@ async function playback(type,id){
    currentStreams=streams;
    if(!streams.length){results.innerHTML=`<div class="addon-no-streams"><strong>No streams returned.</strong><p>${imdb?"Try another enabled add-on, or check whether your add-ons support this title.":"This title has no IMDb ID in TMDB, which is needed to match Stremio streams."}</p><a href="#settings">Open Add-on Hub ↗</a></div>`;return}
    results.innerHTML=streams.map((stream,index)=>`<button type="button" class="stream-option" data-stream-index="${index}"><span class="stream-option-icon">${stream.ytId?"▶":stream.url?"▷":"↗"}</span><span class="stream-option-copy"><strong>${esc(stream.title)}</strong><small>${esc(stream.addonName)}${stream.subtitles.length?" · "+stream.subtitles.length+" subtitle track(s)":""}</small>${stream.description?`<em>${esc(stream.description)}</em>`:""}</span><span class="stream-option-action">${stream.ytId||stream.url?"Play":stream.externalUrl?"Open provider":"Details"} <b>↗</b></span></button>`).join("");
-   results.querySelectorAll("[data-stream-index]").forEach(button=>button.addEventListener("click",()=>playSelectedStream(currentStreams[Number(button.dataset.streamIndex)])));
+   results.querySelectorAll("[data-stream-index]").forEach(button=>button.addEventListener("click",()=>{results.querySelectorAll(".stream-option").forEach(option=>option.classList.remove("is-selected"));button.classList.add("is-selected");playSelectedStream(currentStreams[Number(button.dataset.streamIndex)]);}));
   };
   const queryStreams=async()=>{
    if(!imdb){renderStreamResults([]);return}
@@ -103,15 +103,22 @@ async function playback(type,id){
    if(!stream)return;
    if(stream.ytId){
     const videoId=encodeURIComponent(stream.ytId);
-    player.innerHTML=`<iframe class="nyx-stream-embed" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0" title="${esc(name)} playback via ${esc(stream.addonName)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    player.innerHTML=`<iframe class="nyx-stream-embed" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&mute=0&playsinline=1&rel=0" title="${esc(name)} playback via ${esc(stream.addonName)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     return;
    }
    if(stream.externalUrl&&!stream.url&&!stream.ytId){window.open(stream.externalUrl,"_blank","noopener,noreferrer");return;}
    if(stream.url){
     const tracks=stream.subtitles.map((sub,index)=>`<track kind="subtitles" label="${esc(sub.lang||"Subtitle "+(index+1))}" srclang="${esc(sub.lang||"en")}" src="${esc(sub.url)}" ${index===0?"default":""}>`).join("");
-    player.innerHTML=`<video class="nyx-stream-video" controls autoplay playsinline preload="metadata"><source src="${esc(stream.url)}">${tracks}Your browser cannot play this video source.</video>`;
-    const video=player.querySelector("video");video.addEventListener("error",()=>notify("This source could not be played by your browser. Try another stream."),{once:true});
-    video.play().catch(()=>{});
+    const parsedSource=new URL(stream.url);
+    const extension=parsedSource.pathname.toLowerCase().split(".").pop();
+    const sourceType=extension==="m3u8"?"application/x-mpegURL":extension==="webm"?"video/webm":extension==="mp4"?"video/mp4":"";
+    player.innerHTML=`<video id="nyx-video-player" class="video-js vjs-big-play-centered vjs-fluid" controls playsinline preload="auto"><source src="${esc(stream.url)}" ${sourceType?`type="${sourceType}"`:""}>${tracks}Your browser cannot play this video source.</video>`;
+    const videoElement=player.querySelector("video");
+    videoElement.addEventListener("error",()=>notify("Playback failed. The source may block browser playback or use an unsupported codec."),{once:true});
+    if(!window.videojs){notify("The NYX player library did not load. Check your internet connection and reload.");return;}
+    const mediaPlayer=window.videojs(videoElement,{controls:true,autoplay:false,preload:"auto",fluid:true,responsive:true,playsinline:true,playbackRates:[0.5,0.75,1,1.25,1.5,2],controlBar:{volumePanel:{inline:false},playbackRateMenuButton:true,pictureInPictureToggle:true,fullscreenToggle:true,subsCapsButton:true}});
+    mediaPlayer.ready(()=>{mediaPlayer.muted(false);mediaPlayer.volume(1);const attempt=mediaPlayer.play();if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>notify("Press Play in the player to start audio and video."));});
+    mediaPlayer.on("error",()=>{const error=mediaPlayer.error();notify(error?.message||"This source could not be played. Try another stream.")});
     return;
    }
    notify(stream.infoHash?"This add-on returned a torrent source. A compatible streaming server is not connected yet.":"This add-on returned a source format NYX cannot play directly.");
