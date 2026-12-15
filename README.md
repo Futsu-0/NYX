@@ -103,3 +103,11 @@ NYX includes a browser-side add-on manager that accepts user-supplied Stremio-co
 - Installed add-on URLs and metadata are stored locally in the browser. Add-ons may receive title lookups and can observe request metadata such as the user's IP address.
 
 Only install add-ons you trust. Third-party add-ons and the sources they return are operated independently. NYX does not verify their licensing, safety, accuracy or availability, and a disclaimer does not remove legal responsibility. Users are responsible for complying with applicable laws and provider terms.
+
+
+## Modern playback and optional cloud accounts
+
+- The playback page uses Video.js with volume, playback speed, captions, picture-in-picture and fullscreen controls. It supports browser-playable files and HLS where the source allows cross-origin playback. A player cannot restore an audio track that is absent from a stream or decode unsupported codecs.
+- YouTube embeds start with their own controls rather than forced autoplay, avoiding browser autoplay-with-audio restrictions.
+- Optional Supabase Auth supports Google OAuth and email/password. Configure \`supabaseUrl\` and \`supabaseAnonKey\` in local \`config.js\`, run \`supabase/schema.sql\` in the Supabase SQL editor, and enable Google as an Auth provider in Supabase. The SQL uses per-user Row Level Security.
+- After account setup, NYX syncs the user's watchlist, installed add-ons and appearance preferences. The Supabase anon key is public by design; never put a Supabase service-role key in browser code.
