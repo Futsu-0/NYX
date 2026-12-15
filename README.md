@@ -87,3 +87,19 @@ TMDB_API_KEY="YOUR_TMDB_API_KEY" npm run server
 Open `http://localhost:8000/api/health` to check the server. The existing static Live Server workflow and local `config.js` remain supported while migrating development to the backend. The current browser TMDB client has not yet been switched to the proxy, so the new proxy is available as the secure integration foundation rather than an enforced runtime dependency.
 
 **Important:** no copyrighted movie sources are bundled, scraped, or fabricated. A provider adapter should only return playback URLs/embeds that NYX is authorized to use.
+
+
+## Stremio-compatible add-ons
+
+NYX includes a browser-side add-on manager that accepts user-supplied Stremio-compatible manifest URLs.
+
+- `addons.js` validates and stores installed add-on manifests in the current browser's local storage.
+- Settings includes the NYX Add-on Hub to install, enable, disable and remove add-ons.
+- The player queries enabled add-ons for movie streams using the title's IMDb ID.
+- For TV, the player lets the user choose a season and episode, then requests the Stremio `series` stream ID (`imdb_id:season:episode`).
+- YouTube stream IDs (`ytId`) are embedded using YouTube's privacy-enhanced player. Direct HTTP(S) media URLs are passed to the browser video element. Subtitle tracks returned with direct streams are offered to the browser player.
+- Torrent/info-hash results are detected but are not played directly; they need a compatible streaming server. HLS/DASH and unusual codecs depend on browser support and may need an additional playback engine.
+- Add-ons must permit browser CORS requests. NYX fetches their JSON manifests and stream responses; it does not execute add-on JavaScript.
+- Installed add-on URLs and metadata are stored locally in the browser. Add-ons may receive title lookups and can observe request metadata such as the user's IP address.
+
+Only install add-ons you trust. Third-party add-ons and the sources they return are operated independently. NYX does not verify their licensing, safety, accuracy or availability, and a disclaimer does not remove legal responsibility. Users are responsible for complying with applicable laws and provider terms.
