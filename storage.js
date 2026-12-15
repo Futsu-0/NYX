@@ -42,3 +42,4 @@ export function saveProgress(item,progress){
   p.history=p.history.slice(0,40);persist(data);
 }
 export function clearHistory(){const data=readData();active(data).history=[];persist(data)}
+export function clearWatchlist(){const data=readData();active(data).watchlist=[];persist(data)}
