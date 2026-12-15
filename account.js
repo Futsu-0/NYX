@@ -1,4 +1,4 @@
-const KEYS=["nyx.watchlist.v1","nyx.addons.v1","nyx.accent","nyx.density","nyx.motion"];
+const KEYS=["nyx.watchlist.v1","nyx.profiles.v1","nyx.addons.v1","nyx.accent","nyx.density","nyx.motion"];
 let clientPromise=null,activeUser=null,syncTimer=null;
 const preferenceKeys=new Set(["nyx.accent","nyx.density","nyx.motion"]);
 function readSnapshot(){const result={};for(const key of KEYS){const raw=localStorage.getItem(key);if(raw===null){result[key]=null;continue}if(preferenceKeys.has(key)){result[key]=raw;continue}try{result[key]=JSON.parse(raw)}catch{result[key]=null}}return result}
