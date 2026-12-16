@@ -60,7 +60,7 @@ async function playback(type,id){
   const x=await tmdb("/"+type+"/"+encodeURIComponent(id));
   if(navId!==navigationSequence)return;
   const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
-  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0,activeProvider=localStorage.getItem("nyx.playback.provider")||"vidqueen",lastNativeSave=0;
+  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0,storedProvider=localStorage.getItem("nyx.playback.provider"),activeProvider=["vidqueen","vidsrc","videojs"].includes(storedProvider)?storedProvider:"vidqueen",lastNativeSave=0;
   const mediaItem={id:x.id,media_type:type,title:name,poster_path:x.poster_path,backdrop_path:x.backdrop_path,overview:x.overview};
   const episodePath=()=>type==="movie"?"":"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
   const vidQueenUrl=()=>type==="movie"?"https://vidqueen.st/embed/movie/"+encodeURIComponent(id)+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+encodeURIComponent(id)+episodePath()+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
@@ -122,7 +122,7 @@ async function playback(type,id){
    }
   };
   document.querySelectorAll("[data-provider]").forEach(button=>button.addEventListener("click",()=>renderProvider(button.dataset.provider)));
-  const loadSeason=async season=>{
+  const loadSeason=async (season,refreshPlayer=true)=>{
    const request=++seasonRequest;selectedSeason=Number(season);
    const episodeSelect=document.querySelector("#source-episode");if(!episodeSelect)return;
    episodeSelect.innerHTML='<option value="">Loading…</option>';
@@ -133,13 +133,13 @@ async function playback(type,id){
     episodeSelect.innerHTML=episodes.map(ep=>'<option value="'+ep.episode_number+'">E'+String(ep.episode_number).padStart(2,"0")+' · '+esc(ep.name)+'</option>').join("")||'<option value="">No episodes found</option>';
     selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;
     episodeSelect.value=String(selectedEpisode);
-    if(activeProvider!=="videojs")renderProvider(activeProvider);
+    if(refreshPlayer&&activeProvider!=="videojs")renderProvider(activeProvider);
    }catch(error){if(request===seasonRequest&&navId===navigationSequence)episodeSelect.innerHTML='<option value="">Unable to load episodes</option>'}
   };
   if(type==="tv"){
    document.querySelector("#source-season")?.addEventListener("change",event=>loadSeason(event.target.value));
    document.querySelector("#source-episode")?.addEventListener("change",event=>{selectedEpisode=Number(event.target.value);if(activeProvider!=="videojs")renderProvider(activeProvider)});
-   await loadSeason(selectedSeason);
+   await loadSeason(selectedSeason,false);
   }
   renderProvider(activeProvider);
  }catch(error){if(navId===navigationSequence)setPage(errorHTML(error),"Playback",navId)}
