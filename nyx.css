@@ -277,32 +277,16 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
 .player-poster{left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(110px,13vw,175px);opacity:.16}
 .player-message{position:relative;z-index:1}
 .player-play-mark{width:76px;height:76px;font-size:24px}
-.stream-source-section{grid-column:2;grid-row:3;align-self:stretch;margin:0;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,#ffffff08,#ffffff02);min-height:300px}
-.stream-section-heading{display:block;margin-bottom:18px}
-.stream-section-heading h2{font-size:21px}
-.stream-section-heading p{font-size:11px}
-.stream-section-heading .text-action{display:inline-block;margin-top:12px}
-.stream-results{max-height:560px;overflow:auto;padding-right:3px}
-.stream-option{padding:12px;gap:10px;border-radius:12px}
-.stream-option-icon{width:36px;height:36px}
-.stream-option-copy strong{font-size:12px}
-.stream-option-copy small,.stream-option-copy em{font-size:9px}
-.stream-option.is-selected{border-color:var(--accent);background:rgba(var(--accent-rgb),.13);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.18)}
-.episode-source-picker{grid-row:4}
-.playback-info{grid-row:5}
-.video-js{width:100%;height:100%;aspect-ratio:16/9;background:#000;font-family:inherit}
-.video-js .vjs-control-bar{height:48px;background:linear-gradient(0deg,#05060ef2,#08090eaa);padding:0 10px}
-.video-js .vjs-big-play-button{border:1px solid rgba(255,255,255,.45);background:rgba(12,13,22,.68);border-radius:50%;width:68px;height:68px;line-height:66px;margin-left:-34px;margin-top:-34px;backdrop-filter:blur(12px)}
-.video-js:hover .vjs-big-play-button,.video-js .vjs-big-play-button:focus{background:rgba(var(--accent-rgb),.55);border-color:var(--accent)}
-.video-js .vjs-slider{background:rgba(255,255,255,.22)}
-.video-js .vjs-play-progress,.video-js .vjs-volume-level{background:var(--accent)}
-.video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#11131d}
+.episode-source-picker{grid-row:3;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#ffffff04}
+.episode-source-picker>div{flex:1;min-width:150px}.episode-source-picker h2{font-size:17px;margin:4px 0 0}
+.episode-source-picker label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:700}
+.episode-source-picker select{min-width:130px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#0b0c13;color:var(--text);font:inherit}
+.playback-info{grid-column:1/-1;grid-row:4;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#ffffff04}
+.playback-info h2{margin:4px 0;font-size:18px}.playback-info p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
 .nyx-stream-embed{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
-.cinema-player:has(.video-js),.cinema-player:has(.nyx-stream-embed),.cinema-player:has(.nyx-native-player){display:block;min-height:0}
-.cinema-player:has(.video-js) .player-vignette,.cinema-player:has(.video-js) .player-poster,.cinema-player:has(.video-js) .player-message,.cinema-player:has(.nyx-stream-embed) .player-vignette,.cinema-player:has(.nyx-stream-embed) .player-poster,.cinema-player:has(.nyx-stream-embed) .player-message,.cinema-player:has(.nyx-native-player) .player-vignette,.cinema-player:has(.nyx-native-player) .player-poster,.cinema-player:has(.nyx-native-player) .player-message{display:none}
-@media(max-width:900px){.playback-page{grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:0 14px}.stream-source-section{padding:15px}}
-@media(max-width:720px){.playback-page{display:flex;flex-direction:column;width:calc(100% - 28px);padding-top:15px}.playback-heading{align-items:flex-start;flex-direction:column}.cinema-player{width:100%;border-radius:12px}.stream-source-section{width:100%;margin-top:18px;min-height:0}.stream-results{max-height:none}.playback-info,.episode-source-picker{width:100%}.video-js .vjs-control-bar{height:42px;padding:0 4px}}
-
+.cinema-player:has(.nyx-stream-embed){display:block;min-height:0}
+@media(max-width:720px){.playback-page{display:flex;flex-direction:column;width:calc(100% - 28px);padding-top:15px}.playback-heading{align-items:flex-start;flex-direction:column}.cinema-player{width:100%;border-radius:12px}.episode-source-picker,.playback-info{width:100%}.playback-info{align-items:flex-start;flex-direction:column}}
+ 
 /* NYX account and cloud sync panel */
 .account-panel{grid-column:1/-1;display:grid;gap:12px;background:linear-gradient(125deg,rgba(var(--accent-rgb),.10),#ffffff03 65%)}
 .account-panel h2{font-size:clamp(22px,3vw,29px);margin:0;letter-spacing:-.8px}
