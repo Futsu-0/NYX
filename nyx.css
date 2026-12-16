@@ -360,3 +360,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .vidqueen-player{padding:0;overflow:hidden;background:#000;aspect-ratio:16/9;min-height:220px}
 .vidqueen-player .nyx-stream-embed{display:block;width:100%;height:100%;min-height:220px;aspect-ratio:16/9;border:0;background:#000}
 
+
+/* Multi-provider playback selector */
+.provider-picker{grid-row:auto;margin-bottom:14px}
+.provider-picker>div{flex:1 1 220px}
+.provider-picker label{min-width:min(100%,240px)}
+.provider-picker select{width:100%;min-width:220px;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#0b0c13;color:var(--text);font:inherit;font-size:12px}
+@media(max-width:720px){.provider-picker label,.provider-picker select{width:100%;min-width:0}}
