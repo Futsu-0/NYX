@@ -1,6 +1,6 @@
 const STORAGE_KEY = "nyx.addons.v1";
 const MAX_ADDONS = 50;
-const REQUEST_TIMEOUT = 10000;
+const REQUEST_TIMEOUT = 25000;
 
 const safeUrl = value => {
   let url;
@@ -99,7 +99,7 @@ function supportsStreams(addon, type, id) {
 
 export async function findAddonStreams(type, id) {
   const addons = readAddons().filter(addon => addon.enabled && !addon.manifest.behaviorHints?.configurationRequired && supportsStreams(addon, type, id));
-  const results = await Promise.all(addons.map(async addon => {
+  const results = await Promise.allSettled(addons.map(async addon => {
     const manifestUrl = new URL(addon.url);
     manifestUrl.pathname = manifestUrl.pathname.replace(/manifest\.json$/i, "") +
       `stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}.json`;
@@ -131,7 +131,16 @@ export async function findAddonStreams(type, id) {
       };
     });
   }));
-  return results.flat();
+  const successful = results.filter(result => result.status === "fulfilled").flatMap(result => result.value);
+  const failures = results.filter(result => result.status === "rejected");
+  if (!successful.length && failures.length) {
+    const reason = failures[0].reason;
+    if (reason?.name === "TimeoutError" || reason?.name === "AbortError") {
+      throw new Error("The add-on took too long to respond. Please try again; other installed add-ons can still be queried independently.");
+    }
+    throw new Error(reason?.message || "An installed add-on could not be reached.");
+  }
+  return successful;
 }
 
 export function installedAddons() {
