@@ -29,14 +29,17 @@ Do not open `index.html` directly as a file: JavaScript modules require an HTTP 
 
 ## Playback
 
-NYX currently uses **VidQueen** as its only playback provider:
+NYX supports multiple third-party iframe playback providers. The playback page includes a server selector and remembers the last selected provider on the current browser:
 
-- Films: `https://vidqueen.st/embed/movie/{TMDB_ID}`
-- TV episodes: `https://vidqueen.st/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`
+- **VidQueen** — `https://vidqueen.st/embed/movie/{TMDB_ID}` and `/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
+- **Viduki (API 1)** — `https://www.viduki.net/1/movie/{TMDB_ID}` and `/1/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
+- **Vidy** — `https://vidy.st/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
+- **VidNest** — `https://vidnest.fun/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
+- **Vidora** — `https://vidora.ac/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
 
-NYX keeps the season and episode selectors connected to the selected VidQueen embed. VidQueen operates its own player, controls, availability and playback. NYX does not host, download, proxy, extract or decrypt provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
+The season and episode selectors rebuild the selected provider's embed when an episode changes. Provider playback, availability, advertisements and controls remain under each provider's control. NYX does not host, download, proxy, extract or decrypt provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
 
-Other providers can be considered and added later once a suitable server has been selected.
+**0VidAds is not enabled yet:** its documentation URL was inaccessible during integration, so its movie/TV URL format could not be verified. It appears as a disabled entry until its official embed examples can be confirmed.
 
 ## Accounts and data
 
