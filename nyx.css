@@ -447,11 +447,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .nyx-native-player{display:block;width:100%;height:100%;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;border:0;border-radius:inherit}
 
 
-/* NYX local FFmpeg companion status and enhanced playback action */
-.playback-status.service-ready{color:#79d9b0}
-.playback-status.service-ready i{background:#55d99b;box-shadow:0 0 12px #55d99b88}
-.nyx-enhanced-playback{margin-top:12px;min-height:40px}
-.nyx-enhanced-playback:disabled{opacity:.65;cursor:wait}
-.media-service-note{max-width:680px;margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
 
-.nyx-enhanced-playback[hidden]{display:none}
+/* VidQueen embedded player */
+.vidqueen-player{padding:0;overflow:hidden;background:#000;aspect-ratio:16/9;min-height:220px}
+.vidqueen-player .nyx-stream-embed{display:block;width:100%;height:100%;min-height:220px;aspect-ratio:16/9;border:0;background:#000}
