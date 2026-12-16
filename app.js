@@ -126,18 +126,28 @@ async function playback(type,id){
     const parsedSource=new URL(stream.url);
     const extension=parsedSource.pathname.toLowerCase().split(".").pop();
     const sourceType=extension==="m3u8"?"application/x-mpegURL":extension==="webm"?"video/webm":extension==="mp4"?"video/mp4":"";
-    player.innerHTML=`<video id="nyx-video-player" class="video-js vjs-big-play-centered vjs-fluid" controls playsinline preload="metadata">${tracks}Your browser cannot play this video source.</video>`;
+    player.innerHTML=`<video id="nyx-video-player" class="nyx-native-player" controls playsinline preload="metadata">${tracks}Your browser cannot play this video source.</video>`;
     const videoElement=player.querySelector("video");
-    if(!window.videojs){notify("The NYX player library did not load. Check your internet connection and reload.");return;}
-    const mediaPlayer=window.videojs(videoElement,{controls:true,autoplay:false,preload:"metadata",fluid:true,responsive:true,playsinline:true,playbackRates:[0.5,0.75,1,1.25,1.5,2],html5:{vhs:{overrideNative:false}},controlBar:{playbackRateMenuButton:true,pictureInPictureToggle:true,fullscreenToggle:true,subsCapsButton:true}});
-    // Give Video.js the original add-on URL directly. Do not force a MIME type
-    // for extensionless worker URLs, and never autoplay with sound.
-    mediaPlayer.src(sourceType?{src:stream.url,type:sourceType}:{src:stream.url});
+    let mediaPlayer=null;
+    // Use the browser's native media element for MP4, WebM and extensionless
+    // add-on worker URLs. This matches the simpler playback path that worked
+    // before the Video.js redesign and avoids changing request semantics.
+    if(extension==="m3u8"&&window.videojs){
+     mediaPlayer=window.videojs(videoElement,{controls:true,autoplay:false,preload:"metadata",fluid:true,responsive:true,playsinline:true,playbackRates:[0.5,0.75,1,1.25,1.5,2],html5:{vhs:{overrideNative:false}},controlBar:{playbackRateMenuButton:true,pictureInPictureToggle:true,fullscreenToggle:true,subsCapsButton:true}});
+     mediaPlayer.src({src:stream.url,type:"application/x-mpegURL"});
+    }else{
+     videoElement.src=stream.url;
+     videoElement.load();
+    }
     let lastProgressSave=0;
-    mediaPlayer.on("loadedmetadata",()=>{const saved=readHistory().find(item=>item.id===x.id&&item.media_type===type&&item.season===(type==="tv"?selectedSeason:null)&&item.episode===(type==="tv"?selectedEpisode:null));if(saved&&saved.position>15&&saved.duration&&saved.duration-saved.position>30)mediaPlayer.currentTime(saved.position)});
-    mediaPlayer.on("timeupdate",()=>{const now=Date.now();if(now-lastProgressSave<12000)return;lastProgressSave=now;saveProgress(progressItem,{position:mediaPlayer.currentTime(),duration:mediaPlayer.duration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null})});
-    mediaPlayer.on("ended",()=>saveProgress(progressItem,{position:0,duration:mediaPlayer.duration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null,completed:true}));
-    mediaPlayer.on("error",()=>{const error=mediaPlayer.error();notify(error?.message||"This source could not be played. Try another stream.")});
+    const readTime=()=>mediaPlayer?mediaPlayer.currentTime():videoElement.currentTime;
+    const readDuration=()=>mediaPlayer?mediaPlayer.duration():videoElement.duration;
+    const seekTo=value=>mediaPlayer?mediaPlayer.currentTime(value):videoElement.currentTime=value;
+    const onMedia=(event,handler)=>mediaPlayer?mediaPlayer.on(event,handler):videoElement.addEventListener(event,handler);
+    onMedia("loadedmetadata",()=>{const saved=readHistory().find(item=>item.id===x.id&&item.media_type===type&&item.season===(type==="tv"?selectedSeason:null)&&item.episode===(type==="tv"?selectedEpisode:null));if(saved&&saved.position>15&&saved.duration&&saved.duration-saved.position>30)seekTo(saved.position)});
+    onMedia("timeupdate",()=>{const now=Date.now();if(now-lastProgressSave<12000)return;lastProgressSave=now;saveProgress(progressItem,{position:readTime(),duration:readDuration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null})});
+    onMedia("ended",()=>saveProgress(progressItem,{position:0,duration:readDuration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null,completed:true}));
+    onMedia("error",()=>{const error=mediaPlayer?mediaPlayer.error():videoElement.error;notify(error?.message||"The browser could not load this source. Try another stream.")});
     return;
    }
    notify(stream.infoHash?"This add-on returned a torrent source. A compatible streaming server is not connected yet.":"This add-on returned a source format NYX cannot play directly.");
