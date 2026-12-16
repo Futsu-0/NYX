@@ -30,12 +30,7 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
-  if (url.pathname === "/api/health") return send(res, 200, { ok: true, service: "nyx-api", playback: "provider-not-configured" });
-  const playbackMatch = url.pathname.match(/^\/api\/playback\/(movie|tv)\/([0-9]+)$/);
-  if (playbackMatch) {
-    const result = await resolvePlayback({ type: playbackMatch[1], id: playbackMatch[2] });
-    return send(res, result.available ? 200 : 404, result);
-  }
+  if (url.pathname === "/api/health") return send(res, 200, { ok: true, service: "nyx-api", player: "vidqueen-embed" });
   if (url.pathname.startsWith("/api/tmdb/")) {
     if (!TMDB_API_KEY) return send(res, 503, { error: "TMDB_API_KEY is not configured on the server." });
     const tmdbPath = url.pathname.slice("/api/tmdb".length);
