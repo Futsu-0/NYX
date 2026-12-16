@@ -2,6 +2,7 @@ import { tmdb, posterUrl, titleOf, yearOf, mediaTypeOf, hasApiKey } from "./api.
 import { readWatchlist, isSaved, toggleSaved, readProfiles, activeProfile, createProfile, switchProfile, deleteProfile, readHistory, saveProgress, clearHistory, clearWatchlist } from "./storage.js";
 import { installAddon, removeAddon, setAddonEnabled, installedAddons, findAddonStreams } from "./addons.js";
 import { mountAccountPanel } from "./account.js";
+import { mediaServiceStatus, inspectMedia, enhancedMediaUrl } from "./media-service-client.js";
 
 const root=document.querySelector("#app"),toast=document.querySelector("#toast");
 let searchTimer,searchSequence=0,navigationSequence=0,toastTimer,heroTimer,serviceState=null,currentRouteHash=location.hash,detailReturnHash="#search";
@@ -75,7 +76,7 @@ async function playback(type,id){
   const seasons=(x.seasons||[]).filter(season=>season.season_number>0);
   setPage(`<main class="playback-page">
    <a class="back-link playback-back" href="#title/${type}/${encodeURIComponent(id)}">← Back to title</a>
-   <section class="playback-heading"><div><span class="eyebrow">NYX PLAYER · ADD-ON STREAMS</span><h1>${esc(name)}</h1><p>${esc(year)} · ${type==="tv"?"Series":"Feature film"}</p></div><span class="playback-status"><i></i> Add-on discovery ready</span></section>
+   <section class="playback-heading"><div><span class="eyebrow">NYX PLAYER · ADD-ON STREAMS</span><h1>${esc(name)}</h1><p>${esc(year)} · ${type==="tv"?"Series":"Feature film"}</p></div><span class="playback-status" id="media-service-status"><i></i> Checking media service…</span></section>
    <section class="cinema-player" id="cinema-player" style="${backdrop?`--player-backdrop:url('${backdrop}')`:""}">
     <div class="player-vignette"></div><div class="player-poster">${poster?`<img src="${poster}" alt="">`:"<span>NYX</span>"}</div>
     <div class="player-message"><span class="player-play-mark">▶</span><strong>Choose a source to begin.</strong><p>NYX will show compatible streams returned by your enabled add-ons. No video source is supplied by TMDB.</p><span class="player-coming">AWAITING SOURCE SELECTION</span></div>
@@ -87,6 +88,12 @@ async function playback(type,id){
   let selectedSeason=historyItem?.season||seasons[0]?.season_number||1, selectedEpisode=historyItem?.episode||1, seasonRequest=0;
   const results=document.querySelector("#stream-results");
   const player=document.querySelector("#cinema-player");
+  const mediaStatusBadge=document.querySelector("#media-service-status");
+  mediaServiceStatus().then(status=>{
+   if(!mediaStatusBadge?.isConnected)return;
+   mediaStatusBadge.innerHTML=`<i></i> ${status.ready?"NYX Media Service ready":status.online?"Install FFmpeg to enable enhanced playback":"Media Service offline"}`;
+   mediaStatusBadge.classList.toggle("service-ready",status.ready);
+  });
   let currentStreams=[];
   const renderStreamResults=streams=>{
    currentStreams=streams;
@@ -128,6 +135,43 @@ async function playback(type,id){
     const sourceType=extension==="m3u8"?"application/x-mpegURL":extension==="webm"?"video/webm":extension==="mp4"?"video/mp4":"";
     player.innerHTML=`<video id="nyx-video-player" class="nyx-native-player" controls playsinline preload="metadata">${tracks}Your browser cannot play this video source.</video>`;
     const videoElement=player.querySelector("video");
+    const playbackInfo=document.querySelector(".playback-info");
+    playbackInfo?.querySelector("#nyx-enhanced-playback")?.remove();
+    playbackInfo?.querySelector("#nyx-media-service-note")?.remove();
+    const enhancedButton=document.createElement("button");
+    enhancedButton.id="nyx-enhanced-playback";
+    enhancedButton.type="button";
+    enhancedButton.className="button button-secondary nyx-enhanced-playback";
+    enhancedButton.textContent="Try enhanced playback";
+    enhancedButton.hidden=true;
+    const serviceNote=document.createElement("p");
+    serviceNote.id="nyx-media-service-note";
+    serviceNote.className="media-service-note";
+    playbackInfo?.append(enhancedButton,serviceNote);
+    mediaServiceStatus().then(status=>{
+     if(!enhancedButton.isConnected)return;
+     enhancedButton.hidden=!status.ready;
+     serviceNote.textContent=status.ready
+      ?"Use the local FFmpeg companion to convert incompatible audio, or video when required."
+      :"Enhanced playback needs FFmpeg and FFprobe installed on this computer. Standard browser playback remains available.";
+    });
+    enhancedButton.addEventListener("click",async()=>{
+     enhancedButton.disabled=true;
+     enhancedButton.textContent="Inspecting stream…";
+     try{
+      const info=await inspectMedia(stream.url);
+      serviceNote.textContent=`Detected video: ${info.video?.codec||"unknown"} · audio: ${info.audio.map(track=>track.codec).join(", ")||"none"}. Starting compatible playback…`;
+      videoElement.pause();
+      videoElement.src=enhancedMediaUrl(stream.url);
+      videoElement.load();
+      await videoElement.play();
+      enhancedButton.textContent="Enhanced playback active";
+     }catch(error){
+      serviceNote.textContent=error.message||"The local media service could not process this stream.";
+      enhancedButton.textContent="Try enhanced playback";
+      enhancedButton.disabled=false;
+     }
+    });
     let mediaPlayer=null;
     // Use the browser's native media element for MP4, WebM and extensionless
     // add-on worker URLs. This matches the simpler playback path that worked
