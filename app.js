@@ -62,9 +62,8 @@ async function playback(type,id){
   const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
   let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0;
   const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const providerNames={vidqueen:"VidQueen",viduki:"Viduki · API 1",vidy:"Vidy",vidnest:"VidNest",vidora:"Vidora",vidstuck:"VidStuck"};
-  const savedProvider=localStorage.getItem("nyx.playback.provider.v1");
-  let selectedProvider=Object.hasOwn(providerNames,savedProvider)?savedProvider:"vidqueen";
+  const providerNames={vidora:"Vidora",vidy:"Vidy",vidqueen:"VidQueen",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
+  let selectedProvider=Object.keys(providerNames)[0];
   const providerUrl=()=>{
    const movie=type==="movie",baseId=encodeURIComponent(id),ep=episodePath();
    switch(selectedProvider){
@@ -78,7 +77,7 @@ async function playback(type,id){
   };
   let html='<main class="playback-page"><a class="back-link playback-back" href="#title/'+type+'/'+encodeURIComponent(id)+'">← Back to title</a>';
   html+='<section class="playback-heading"><div><span class="eyebrow">NYX CINEMA</span><h1>'+esc(name)+'</h1><p>'+esc(year)+' · '+(type==="tv"?"Series":"Feature film")+'</p></div><span class="playback-status service-ready"><i></i> Select a playback source</span></section>';
-  html+='<section class="episode-source-picker provider-picker"><div><span class="eyebrow">PLAYBACK SOURCE</span><h2>Choose a server</h2></div><label>Server<select id="playback-provider">'+Object.entries(providerNames).map(([key,label])=>'<option value="'+key+'" '+(selectedProvider===key?"selected":"")+'>'+label+'</option>').join("")+'<option value="0vidads" disabled>0VidAds · docs unavailable</option></select></label></section>';
+  html+='<section class="episode-source-picker provider-picker"><div><span class="eyebrow">PLAYBACK SOURCE</span><h2>Choose a server</h2></div><label>Server<select id="playback-provider">'+Object.entries(providerNames).map(([key,label])=>'<option value="'+key+'" '+(selectedProvider===key?"selected":"")+'>'+label+'</option>').join("")+'</select></label></section>';
   if(type==="tv"){
    html+='<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">'+seasons.map(season=>'<option value="'+season.season_number+'" '+(Number(selectedSeason)===season.season_number?"selected":"")+'>'+esc(season.name||"Season "+season.season_number)+'</option>').join("")+'</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>';
   }
@@ -93,7 +92,6 @@ async function playback(type,id){
   };
   document.querySelector("#playback-provider")?.addEventListener("change",event=>{
    selectedProvider=event.target.value;
-   localStorage.setItem("nyx.playback.provider.v1",selectedProvider);
    renderProvider();
   });
   const loadSeason=async season=>{
