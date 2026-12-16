@@ -1,4 +1,5 @@
 import http from "node:http";
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,7 +68,25 @@ const server = http.createServer(async (req, res) => {
   return send(res, 404, { error: "Route not found." });
 });
 
+let mediaServiceProcess = null;
+
 server.listen(PORT, HOST, () => {
   console.log(`NYX API listening at http://${HOST}:${PORT}`);
   if (!TMDB_API_KEY) console.warn("TMDB_API_KEY is not set; TMDB proxy requests will return 503.");
+  // In local mode, start the companion beside the website. Hosted deployments
+  // should run a companion on each viewer's own computer instead.
+  if (["127.0.0.1", "localhost"].includes(HOST)) {
+    mediaServiceProcess = spawn(process.execPath, [path.join(ROOT, "media-service.mjs")], {
+      stdio: "inherit", windowsHide: true,
+      env: { ...process.env, NYX_MEDIA_PORT: process.env.NYX_MEDIA_PORT || "17890" }
+    });
+    mediaServiceProcess.on("error", error => console.warn("NYX Media Service could not start:", error.message));
+  }
 });
+
+function stopMediaService() {
+  if (mediaServiceProcess && !mediaServiceProcess.killed) mediaServiceProcess.kill();
+}
+process.on("exit", stopMediaService);
+process.on("SIGINT", () => { stopMediaService(); server.close(() => process.exit(0)); });
+process.on("SIGTERM", () => { stopMediaService(); server.close(() => process.exit(0)); });
