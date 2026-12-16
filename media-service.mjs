@@ -123,8 +123,21 @@ function readJson(req) {
   });
 }
 function safeMessage(error) {
-  const message = String(error?.message || "Media service request failed.");
-  return message.slice(0, 300);
+  // execFile's message includes the complete command line, which can expose
+  // signed stream URLs. Prefer FFprobe's diagnostic output and redact URLs.
+  const detail = String(error?.stderr || "")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[stream URL]")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .slice(-3)
+    .join(" ");
+  if (detail) return `FFprobe could not read this remote source: ${detail}`.slice(0, 500);
+  if (error?.killed || error?.code === "ETIMEDOUT") {
+    return "FFprobe timed out while contacting the stream host. The provider may be slow or may block direct media inspection.";
+  }
+  if (error?.code === "ENOENT") return "FFprobe could not be started. Check that FFmpeg's bin folder is on PATH.";
+  return "The remote stream could not be inspected. The provider may require special request headers, may have expired the link, or may block FFprobe.";
 }
 function send(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
