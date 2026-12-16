@@ -61,21 +61,40 @@ async function playback(type,id){
   if(navId!==navigationSequence)return;
   const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
   let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0;
-  const episodePath=()=>type==="movie"?"":"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const vidQueenUrl=()=>type==="movie"?"https://vidqueen.st/embed/movie/"+encodeURIComponent(id)+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+encodeURIComponent(id)+episodePath()+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
+  const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
+  const providerNames={vidqueen:"VidQueen",viduki:"Viduki · API 1",vidy:"Vidy",vidnest:"VidNest",vidora:"Vidora"};
+  const savedProvider=localStorage.getItem("nyx.playback.provider.v1");
+  let selectedProvider=Object.hasOwn(providerNames,savedProvider)?savedProvider:"vidqueen";
+  const providerUrl=()=>{
+   const movie=type==="movie",baseId=encodeURIComponent(id),ep=episodePath();
+   switch(selectedProvider){
+    case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
+    case "vidy":return "https://vidy.st/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true";
+    case "vidnest":return "https://vidnest.fun/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
+    case "vidora":return "https://vidora.ac/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?primaryColor=c21a35&secondaryColor=0a0708&iconColor=ffffff&title=true&poster=true&nextbutton=true";
+    default:return movie?"https://vidqueen.st/embed/movie/"+baseId+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+baseId+ep+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
+   }
+  };
   let html='<main class="playback-page"><a class="back-link playback-back" href="#title/'+type+'/'+encodeURIComponent(id)+'">← Back to title</a>';
-  html+='<section class="playback-heading"><div><span class="eyebrow">NYX CINEMA</span><h1>'+esc(name)+'</h1><p>'+esc(year)+' · '+(type==="tv"?"Series":"Feature film")+'</p></div><span class="playback-status service-ready"><i></i> Playing with VidQueen</span></section>';
+  html+='<section class="playback-heading"><div><span class="eyebrow">NYX CINEMA</span><h1>'+esc(name)+'</h1><p>'+esc(year)+' · '+(type==="tv"?"Series":"Feature film")+'</p></div><span class="playback-status service-ready"><i></i> Select a playback source</span></section>';
+  html+='<section class="episode-source-picker provider-picker"><div><span class="eyebrow">PLAYBACK SOURCE</span><h2>Choose a server</h2></div><label>Server<select id="playback-provider">'+Object.entries(providerNames).map(([key,label])=>'<option value="'+key+'" '+(selectedProvider===key?"selected":"")+'>'+label+'</option>').join("")+'<option value="0vidads" disabled>0VidAds · docs unavailable</option></select></label></section>';
   if(type==="tv"){
    html+='<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">'+seasons.map(season=>'<option value="'+season.season_number+'" '+(Number(selectedSeason)===season.season_number?"selected":"")+'>'+esc(season.name||"Season "+season.season_number)+'</option>').join("")+'</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>';
   }
-  html+='<section class="cinema-player vidqueen-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="nyx-orbit"><i></i><b></b><em></em></span><p>Preparing VidQueen…</p></div></section>';
-  html+='<section class="playback-info"><div><span class="eyebrow">PLAYBACK</span><h2>VidQueen</h2><p>Playback is provided by VidQueen. NYX does not host or extract video streams.</p></div><a class="button button-secondary" href="#title/'+type+'/'+encodeURIComponent(id)+'">Title details</a></section></main>';
+  html+='<section class="cinema-player vidqueen-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="nyx-orbit"><i></i><b></b><em></em></span><p>Preparing player…</p></div></section>';
+  html+='<section class="playback-info"><div><span class="eyebrow">PLAYBACK</span><h2 id="playback-provider-name">'+esc(providerNames[selectedProvider])+'</h2><p>Playback is supplied by the selected third-party embed provider. NYX does not host, download, proxy, extract or decrypt video streams.</p></div><a class="button button-secondary" href="#title/'+type+'/'+encodeURIComponent(id)+'">Title details</a></section></main>';
   setPage(html,"Now playing · "+name,navId);
   const playerHost=document.querySelector("#cinema-player");
   const renderProvider=()=>{
    if(!playerHost?.isConnected)return;
-   playerHost.innerHTML='<iframe class="nyx-stream-embed" src="'+vidQueenUrl()+'" title="'+esc(name)+' on VidQueen" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+   playerHost.innerHTML='<iframe class="nyx-stream-embed" src="'+providerUrl()+'" title="'+esc(name)+' on '+esc(providerNames[selectedProvider])+'" allowfullscreen allow="encrypted-media; autoplay *; fullscreen *; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+   const providerName=document.querySelector("#playback-provider-name");if(providerName)providerName.textContent=providerNames[selectedProvider];
   };
+  document.querySelector("#playback-provider")?.addEventListener("change",event=>{
+   selectedProvider=event.target.value;
+   localStorage.setItem("nyx.playback.provider.v1",selectedProvider);
+   renderProvider();
+  });
   const loadSeason=async season=>{
    const request=++seasonRequest;selectedSeason=Number(season);
    const episodeSelect=document.querySelector("#source-episode");if(!episodeSelect)return;
