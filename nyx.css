@@ -367,3 +367,6 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .provider-picker label{min-width:min(100%,240px)}
 .provider-picker select{width:100%;min-width:220px;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#0b0c13;color:var(--text);font:inherit;font-size:12px}
 @media(max-width:720px){.provider-picker label,.provider-picker select{width:100%;min-width:0}}
+
+/* Keep source and episode controls above a full-width responsive player */
+@media(min-width:721px){.playback-page .provider-picker,.playback-page .episode-source-picker:not(.provider-picker){grid-column:1/-1;grid-row:auto}.playback-page .cinema-player{grid-column:1/-1;grid-row:auto}.playback-page .playback-info{grid-row:auto}}
