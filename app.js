@@ -60,69 +60,23 @@ async function playback(type,id){
   const x=await tmdb("/"+type+"/"+encodeURIComponent(id));
   if(navId!==navigationSequence)return;
   const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
-  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0,storedProvider=localStorage.getItem("nyx.playback.provider"),activeProvider=["vidqueen","vidsrc","videojs"].includes(storedProvider)?storedProvider:"vidqueen",lastNativeSave=0;
-  const mediaItem={id:x.id,media_type:type,title:name,poster_path:x.poster_path,backdrop_path:x.backdrop_path,overview:x.overview};
+  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0;
   const episodePath=()=>type==="movie"?"":"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
   const vidQueenUrl=()=>type==="movie"?"https://vidqueen.st/embed/movie/"+encodeURIComponent(id)+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+encodeURIComponent(id)+episodePath()+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
-  const vidSrcUrl=()=>{
-   const saved=readHistory().find(item=>item.id===x.id&&item.media_type===type&&(type==="movie"||(item.season===selectedSeason&&item.episode===selectedEpisode)));
-   const startAt=saved?.position>15?Math.floor(saved.position):0;
-   const base=type==="movie"?"https://vidsrc.sh/embed/movie/"+encodeURIComponent(id):"https://vidsrc.sh/embed/tv/"+encodeURIComponent(id)+episodePath();
-   const params=new URLSearchParams({ds_lang:"en",...(type==="tv"?{autonext:"1"}:{}),...(startAt?{startAt:String(startAt)}:{})});
-   return base+"?"+params.toString();
-  };
   let html='<main class="playback-page"><a class="back-link playback-back" href="#title/'+type+'/'+encodeURIComponent(id)+'">← Back to title</a>';
-  html+='<section class="playback-heading"><div><span class="eyebrow">NYX CINEMA</span><h1>'+esc(name)+'</h1><p>'+esc(year)+' · '+(type==="tv"?"Series":"Feature film")+'</p></div><span class="playback-status service-ready"><i></i> Choose how to play</span></section>';
+  html+='<section class="playback-heading"><div><span class="eyebrow">NYX CINEMA</span><h1>'+esc(name)+'</h1><p>'+esc(year)+' · '+(type==="tv"?"Series":"Feature film")+'</p></div><span class="playback-status service-ready"><i></i> Playing with VidQueen</span></section>';
   if(type==="tv"){
    html+='<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">'+seasons.map(season=>'<option value="'+season.season_number+'" '+(Number(selectedSeason)===season.season_number?"selected":"")+'>'+esc(season.name||"Season "+season.season_number)+'</option>').join("")+'</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>';
   }
-  html+='<section class="provider-switcher" aria-label="Playback provider"><button type="button" class="provider-choice '+(activeProvider==="vidqueen"?"selected":"")+'" data-provider="vidqueen"><strong>VidQueen</strong><small>Embedded player</small></button><button type="button" class="provider-choice '+(activeProvider==="vidsrc"?"selected":"")+'" data-provider="vidsrc"><strong>VidSrc</strong><small>Embedded player</small></button><button type="button" class="provider-choice '+(activeProvider==="videojs"?"selected":"")+'" data-provider="videojs"><strong>Video.js</strong><small>Direct media URL</small></button></section>';
-  html+='<section class="cinema-player vidqueen-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="nyx-orbit"><i></i><b></b><em></em></span><p>Preparing player…</p></div></section>';
-  html+='<section class="playback-info"><div><span class="eyebrow">PLAYBACK OPTIONS</span><h2 id="provider-title">VidQueen</h2><p id="provider-description">Playback is supplied by the selected provider. NYX does not host or extract video streams.</p></div><a class="button button-secondary" href="#title/'+type+'/'+encodeURIComponent(id)+'">Title details</a></section></main>';
+  html+='<section class="cinema-player vidqueen-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="nyx-orbit"><i></i><b></b><em></em></span><p>Preparing VidQueen…</p></div></section>';
+  html+='<section class="playback-info"><div><span class="eyebrow">PLAYBACK</span><h2>VidQueen</h2><p>Playback is provided by VidQueen. NYX does not host or extract video streams.</p></div><a class="button button-secondary" href="#title/'+type+'/'+encodeURIComponent(id)+'">Title details</a></section></main>';
   setPage(html,"Now playing · "+name,navId);
-  const playerHost=document.querySelector("#cinema-player"),providerTitle=document.querySelector("#provider-title"),providerDescription=document.querySelector("#provider-description");
-  const setProviderButtons=()=>document.querySelectorAll("[data-provider]").forEach(button=>button.classList.toggle("selected",button.dataset.provider===activeProvider));
-  const removeMessageListener=()=>{if(window.__nyxVidSrcMessageHandler){window.removeEventListener("message",window.__nyxVidSrcMessageHandler);window.__nyxVidSrcMessageHandler=null}};
-  const renderProvider=provider=>{
+  const playerHost=document.querySelector("#cinema-player");
+  const renderProvider=()=>{
    if(!playerHost?.isConnected)return;
-   activeProvider=provider;localStorage.setItem("nyx.playback.provider",provider);setProviderButtons();removeMessageListener();
-   if(provider==="vidqueen"){
-    providerTitle.textContent="VidQueen";providerDescription.textContent="VidQueen embedded player handles playback and its own controls.";
-    playerHost.innerHTML='<iframe class="nyx-stream-embed" src="'+vidQueenUrl()+'" title="'+esc(name)+' on VidQueen" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-   }else if(provider==="vidsrc"){
-    providerTitle.textContent="VidSrc";providerDescription.textContent="VidSrc embedded player supports its own controls and sends playback progress events to NYX when available.";
-    const iframe=document.createElement("iframe");iframe.className="nyx-stream-embed";iframe.title=name+" on VidSrc";iframe.allowFullscreen=true;iframe.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";iframe.referrerPolicy="strict-origin-when-cross-origin";iframe.src=vidSrcUrl();playerHost.replaceChildren(iframe);
-    window.__nyxVidSrcMessageHandler=event=>{
-     if(event.origin!=="https://vidsrc.sh"||event.source!==iframe.contentWindow||!event.data||event.data.type!=="PLAYER_EVENT")return;
-     const data=event.data.data||{},info=data.player_info||{};
-     if(!["playing","paused","completed","seeked"].includes(data.player_status))return;
-     if(info.mediaType&&info.mediaType!==type)return;
-     const progress=Number(data.player_progress),duration=Number(data.player_duration);
-     if(!Number.isFinite(progress)||progress<0)return;
-     saveProgress(mediaItem,{position:progress,duration:Number.isFinite(duration)?duration:0,season:type==="tv"?(Number(info.season)||selectedSeason):null,episode:type==="tv"?(Number(info.episode)||selectedEpisode):null,completed:data.player_status==="completed"});
-    };
-    window.addEventListener("message",window.__nyxVidSrcMessageHandler);
-   }else{
-    providerTitle.textContent="Video.js";providerDescription.textContent="Use a direct MP4, WebM or compatible HLS URL that you own or are authorized to play. Video.js cannot control the VidQueen or VidSrc iframe.";
-    playerHost.innerHTML='<form class="direct-source-form" id="direct-source-form"><label for="direct-source-url">Direct media URL</label><div class="direct-source-row"><input id="direct-source-url" type="url" inputmode="url" placeholder="https://example.com/video.mp4" required autocomplete="url"><button class="button" type="submit">Load video</button></div><small>Use a direct media file or stream URL, not a movie page or embed URL.</small></form><div id="videojs-mount"></div>';
-    document.querySelector("#direct-source-form")?.addEventListener("submit",event=>{
-     event.preventDefault();const input=document.querySelector("#direct-source-url");let source;
-     try{source=new URL(input.value.trim());if(!["http:","https:"].includes(source.protocol))throw new Error("Use an HTTP or HTTPS media URL.")}catch(error){notify(error.message||"Enter a valid media URL.");return}
-     const path=source.pathname.toLowerCase(),mime=path.endsWith(".webm")?"video/webm":path.endsWith(".m3u8")?"application/x-mpegURL":"video/mp4";
-     const mount=document.querySelector("#videojs-mount");if(!mount)return;
-     mount.innerHTML='<video-player class="nyx-videojs-player"><video-skin style="display:block;width:100%;aspect-ratio:16/9;--media-controls-before-start:visible"><video src="'+esc(source.href)+'" type="'+mime+'" playsinline preload="metadata" poster="'+esc(backdrop)+'"><a href="https://videojs.org/help">Video player not working?</a></video></video-skin></video-player>';
-     const video=mount.querySelector("video");if(!video)return;
-     const saveNative=force=>{
-      const position=Number(video.currentTime)||0,duration=Number(video.duration)||0,checkpoint=Math.floor(position/10);
-      if(position<15||(!force&&checkpoint===lastNativeSave))return;
-      lastNativeSave=checkpoint;saveProgress(mediaItem,{position,duration,season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null,completed:video.ended});
-     };
-     video.addEventListener("timeupdate",()=>saveNative(false));video.addEventListener("pause",()=>saveNative(true));video.addEventListener("ended",()=>saveNative(true));
-    });
-   }
+   playerHost.innerHTML='<iframe class="nyx-stream-embed" src="'+vidQueenUrl()+'" title="'+esc(name)+' on VidQueen" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
   };
-  document.querySelectorAll("[data-provider]").forEach(button=>button.addEventListener("click",()=>renderProvider(button.dataset.provider)));
-  const loadSeason=async (season,refreshPlayer=true)=>{
+  const loadSeason=async season=>{
    const request=++seasonRequest;selectedSeason=Number(season);
    const episodeSelect=document.querySelector("#source-episode");if(!episodeSelect)return;
    episodeSelect.innerHTML='<option value="">Loading…</option>';
@@ -133,15 +87,14 @@ async function playback(type,id){
     episodeSelect.innerHTML=episodes.map(ep=>'<option value="'+ep.episode_number+'">E'+String(ep.episode_number).padStart(2,"0")+' · '+esc(ep.name)+'</option>').join("")||'<option value="">No episodes found</option>';
     selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;
     episodeSelect.value=String(selectedEpisode);
-    if(refreshPlayer&&activeProvider!=="videojs")renderProvider(activeProvider);
+    renderProvider();
    }catch(error){if(request===seasonRequest&&navId===navigationSequence)episodeSelect.innerHTML='<option value="">Unable to load episodes</option>'}
   };
   if(type==="tv"){
    document.querySelector("#source-season")?.addEventListener("change",event=>loadSeason(event.target.value));
-   document.querySelector("#source-episode")?.addEventListener("change",event=>{selectedEpisode=Number(event.target.value);if(activeProvider!=="videojs")renderProvider(activeProvider)});
-   await loadSeason(selectedSeason,false);
-  }
-  renderProvider(activeProvider);
+   document.querySelector("#source-episode")?.addEventListener("change",event=>{selectedEpisode=Number(event.target.value);renderProvider()});
+   await loadSeason(selectedSeason);
+  }else renderProvider();
  }catch(error){if(navId===navigationSequence)setPage(errorHTML(error),"Playback",navId)}
 }
 async function loadEpisodes(id,season){const navId=navigationSequence,target=document.querySelector("#episode-list");if(!target)return;target.innerHTML=loading();try{const d=await tmdb(`/tv/${id}/season/${season}`);if(navId!==navigationSequence||!target.isConnected)return;target.innerHTML=`<div class="episode-list"><h3>${esc(d.name||"Episodes")}</h3>${(d.episodes||[]).map(ep=>`<article class="episode-row"><span class="episode-number">${String(ep.episode_number).padStart(2,"0")}</span><div><strong>${esc(ep.name)}</strong><p>${esc(ep.overview||"Episode description unavailable.")}</p></div><span class="episode-runtime">${ep.runtime||"—"} min</span></article>`).join("")}</div>`}catch(e){if(navId===navigationSequence&&target.isConnected)target.innerHTML=errorHTML(e)}}
