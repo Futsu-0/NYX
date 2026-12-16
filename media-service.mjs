@@ -102,8 +102,7 @@ const server = http.createServer(async (req, res) => {
       else args.push("-c:a", "aac", "-b:a", "128k", "-ac", "2");
       args.push("-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1");
       const child = spawn("ffmpeg", args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-      let stderr = "";
-      child.stderr.on("data", chunk => { if (stderr.length < 5000) stderr += chunk.toString(); });
+      child.stderr.resume();
       res.writeHead(200, { "content-type": "video/mp4", "cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-expose-headers": "content-type" });
       child.stdout.pipe(res);
       child.on("error", () => { if (!res.headersSent) send(res, 502, { error: "FFmpeg could not start." }); else res.destroy(); });
