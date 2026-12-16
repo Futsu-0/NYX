@@ -107,8 +107,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "video/mp4", "cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-expose-headers": "content-type" });
       child.stdout.pipe(res);
       child.on("error", () => { if (!res.headersSent) send(res, 502, { error: "FFmpeg could not start." }); else res.destroy(); });
-      child.on("close", code => { if (code !== 0 && !res.destroyed) { console.warn("NYX media conversion ended with an error:", stderr.slice(-1200)); res.end(); } });
-      req.on("close", () => { if (!child.killed) child.kill(); });
+      child.on("close", code => { if (code !== 0 && !res.destroyed) res.end(); });
       res.on("close", () => { if (!child.killed) child.kill(); });
       return;
     } catch (error) { return send(res, 422, { error: safeMessage(error) }); }
