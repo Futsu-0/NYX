@@ -62,7 +62,7 @@ async function playback(type,id){
   const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
   let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0;
   const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const providerNames={vidqueen:"VidQueen",viduki:"Viduki · API 1",vidy:"Vidy",vidnest:"VidNest",vidora:"Vidora"};
+  const providerNames={vidqueen:"VidQueen",viduki:"Viduki · API 1",vidy:"Vidy",vidnest:"VidNest",vidora:"Vidora",vidstuck:"VidStuck"};
   const savedProvider=localStorage.getItem("nyx.playback.provider.v1");
   let selectedProvider=Object.hasOwn(providerNames,savedProvider)?savedProvider:"vidqueen";
   const providerUrl=()=>{
@@ -72,6 +72,7 @@ async function playback(type,id){
     case "vidy":return "https://vidy.st/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true";
     case "vidnest":return "https://vidnest.fun/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
     case "vidora":return "https://vidora.ac/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?primaryColor=c21a35&secondaryColor=0a0708&iconColor=ffffff&title=true&poster=true&nextbutton=true";
+    case "vidstuck":return "https://vidstuck.cc/embed/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
     default:return movie?"https://vidqueen.st/embed/movie/"+baseId+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+baseId+ep+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
    }
   };
