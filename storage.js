@@ -38,8 +38,9 @@ export function saveProgress(item,progress){
   if(!item?.id||!["movie","tv"].includes(item.media_type))return;
   const data=readData(),p=active(data),entry={id:item.id,media_type:item.media_type,title:item.title||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",duration:Number(progress.duration)||0,position:Number(progress.position)||0,season:Number(progress.season)||null,episode:Number(progress.episode)||null,updatedAt:Date.now(),completed:Boolean(progress.completed)};
   p.history=p.history.filter(x=>!(x.id===entry.id&&x.media_type===entry.media_type&&x.season===entry.season&&x.episode===entry.episode));
-  if(!entry.completed&&entry.position>15)p.history.unshift(entry);
-  p.history=p.history.slice(0,40);persist(data);
+  if(entry.started||entry.completed)p.history.unshift(entry);
+  p.history=p.history.slice(0,100);persist(data);
 }
+export function markEpisodeWatched(item,progress){saveProgress(item,{...progress,started:true,completed:true,position:1,duration:1})}
 export function clearHistory(){const data=readData();active(data).history=[];persist(data)}
 export function clearWatchlist(){const data=readData();active(data).watchlist=[];persist(data)}
