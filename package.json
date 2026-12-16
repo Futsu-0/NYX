@@ -4,10 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check account.js && node --check addons.js && node --check api.js && node --check storage.js && node --check server.mjs && node --check server/playback.js && node --check media-service.mjs && node --check media-service-client.js",
+    "check": "node --check app.js && node --check account.js && node --check api.js && node --check storage.js && node --check server.mjs",
     "test": "node --test",
     "server": "node server.mjs",
-    "media-service": "node media-service.mjs",
     "start": "node server.mjs"
   },
   "engines": {
