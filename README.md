@@ -42,7 +42,7 @@ Other providers can be considered and added later once a suitable server has bee
 
 Optional Supabase Auth supports Google OAuth and email/password. Configure `supabaseUrl` and `supabaseAnonKey` in local `config.js`, run `supabase/schema.sql` in the Supabase SQL editor, and enable Google as an Auth provider in Supabase. The Supabase publishable key is public by design; never put a service-role/secret key in browser code.
 
-Cloud sync retains watchlists, profiles and appearance preferences. Legacy Stremio add-on settings are no longer used or synced and are cleared during account-data migration.
+Cloud sync retains watchlists, profiles and appearance preferences. Obsolete playback-provider settings are ignored during account-data migration.
 
 ## Security
 
