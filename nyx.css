@@ -369,8 +369,8 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
 .video-js .vjs-play-progress,.video-js .vjs-volume-level{background:var(--accent)}
 .video-js .vjs-menu-button-popup .vjs-menu .vjs-menu-content{background:#11131d}
 .nyx-stream-embed{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
-.cinema-player:has(.video-js),.cinema-player:has(.nyx-stream-embed){display:block;min-height:0}
-.cinema-player:has(.video-js) .player-vignette,.cinema-player:has(.video-js) .player-poster,.cinema-player:has(.video-js) .player-message,.cinema-player:has(.nyx-stream-embed) .player-vignette,.cinema-player:has(.nyx-stream-embed) .player-poster,.cinema-player:has(.nyx-stream-embed) .player-message{display:none}
+.cinema-player:has(.video-js),.cinema-player:has(.nyx-stream-embed),.cinema-player:has(.nyx-native-player){display:block;min-height:0}
+.cinema-player:has(.video-js) .player-vignette,.cinema-player:has(.video-js) .player-poster,.cinema-player:has(.video-js) .player-message,.cinema-player:has(.nyx-stream-embed) .player-vignette,.cinema-player:has(.nyx-stream-embed) .player-poster,.cinema-player:has(.nyx-stream-embed) .player-message,.cinema-player:has(.nyx-native-player) .player-vignette,.cinema-player:has(.nyx-native-player) .player-poster,.cinema-player:has(.nyx-native-player) .player-message{display:none}
 @media(max-width:900px){.playback-page{grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:0 14px}.stream-source-section{padding:15px}}
 @media(max-width:720px){.playback-page{display:flex;flex-direction:column;width:calc(100% - 28px);padding-top:15px}.playback-heading{align-items:flex-start;flex-direction:column}.cinema-player{width:100%;border-radius:12px}.stream-source-section{width:100%;margin-top:18px;min-height:0}.stream-results{max-height:none}.playback-info,.episode-source-picker{width:100%}.video-js .vjs-control-bar{height:42px;padding:0 4px}}
 
@@ -442,3 +442,6 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .footer{border-top:1px solid rgba(255,255,255,.06)}
 @media(max-width:650px){.hero-stage{border-radius:17px}.profile-create-form{flex-wrap:wrap}.profile-create-form input{flex-basis:100%}.profile-create-form .button{flex:1}.continue-section .section-heading{align-items:flex-start}.content-section{margin-top:32px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Native HTML5 player for direct add-on media URLs */
+.nyx-native-player{display:block;width:100%;height:100%;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;border:0;border-radius:inherit}
