@@ -161,10 +161,16 @@ async function playback(type,id){
      try{
       const info=await inspectMedia(stream.url);
       serviceNote.textContent=`Detected video: ${info.video?.codec||"unknown"} · audio: ${info.audio.map(track=>track.codec).join(", ")||"none"}. Starting compatible playback…`;
-      videoElement.pause();
-      videoElement.src=enhancedMediaUrl(stream.url);
-      videoElement.load();
-      await videoElement.play();
+      if(mediaPlayer){
+       mediaPlayer.pause();
+       mediaPlayer.src({src:enhancedMediaUrl(stream.url),type:"video/mp4"});
+       await mediaPlayer.play();
+      }else{
+       videoElement.pause();
+       videoElement.src=enhancedMediaUrl(stream.url);
+       videoElement.load();
+       await videoElement.play();
+      }
       enhancedButton.textContent="Enhanced playback active";
      }catch(error){
       serviceNote.textContent=error.message||"The local media service could not process this stream.";
