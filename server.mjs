@@ -56,7 +56,7 @@ const server = http.createServer(async (req, res) => {
   // Serve the vanilla frontend from the same origin as the API.
   const requestedPath = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
   const safePath = path.resolve(ROOT, "." + requestedPath);
-  if (safePath.startsWith(ROOT + path.sep) && requestedPath !== "/server.mjs" && !requestedPath.startsWith("/server/") && !requestedPath.split("/").some(part => part.startsWith("."))) {
+  if (safePath.startsWith(ROOT + path.sep) && requestedPath !== "/server.mjs" && requestedPath !== "/media-service.mjs" && !requestedPath.startsWith("/server/") && !requestedPath.split("/").some(part => part.startsWith("."))) {
     try {
       const body = await readFile(safePath);
       const ext = path.extname(safePath).toLowerCase();
