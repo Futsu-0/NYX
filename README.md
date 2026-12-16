@@ -36,10 +36,10 @@ NYX supports multiple third-party iframe playback providers. The playback page i
 - **Vidy** — `https://vidy.st/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
 - **VidNest** — `https://vidnest.fun/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
 - **Vidora** — `https://vidora.ac/movie/{TMDB_ID}` and `/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
+- **VidStuck** — `https://vidstuck.cc/embed/movie/{TMDB_ID}` and `/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
 
 The season and episode selectors rebuild the selected provider's embed when an episode changes. Provider playback, availability, advertisements and controls remain under each provider's control. NYX does not host, download, proxy, extract or decrypt provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
 
-**0VidAds is not enabled yet:** its documentation URL was inaccessible during integration, so its movie/TV URL format could not be verified. It appears as a disabled entry until its official embed examples can be confirmed.
 
 ## Accounts and data
 
