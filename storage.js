@@ -36,7 +36,7 @@ export function toggleSaved(item){
 export function readHistory(){const p=active();return Array.isArray(p.history)?p.history:[]}
 export function saveProgress(item,progress){
   if(!item?.id||!["movie","tv"].includes(item.media_type))return;
-  const data=readData(),p=active(data),entry={id:item.id,media_type:item.media_type,title:item.title||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",duration:Number(progress.duration)||0,position:Number(progress.position)||0,season:Number(progress.season)||null,episode:Number(progress.episode)||null,updatedAt:Date.now(),completed:Boolean(progress.completed)};
+  const data=readData(),p=active(data),entry={id:item.id,media_type:item.media_type,title:item.title||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",genre_ids:Array.isArray(item.genre_ids)?item.genre_ids:[],duration:Number(progress.duration)||0,position:Number(progress.position)||0,season:Number(progress.season)||null,episode:Number(progress.episode)||null,updatedAt:Date.now(),completed:Boolean(progress.completed),started:Boolean(progress.started)||Number(progress.position)>15};
   p.history=p.history.filter(x=>!(x.id===entry.id&&x.media_type===entry.media_type&&x.season===entry.season&&x.episode===entry.episode));
   if(entry.started||entry.completed)p.history.unshift(entry);
   p.history=p.history.slice(0,100);persist(data);
