@@ -4,8 +4,8 @@ NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, H
 
 ## Current architecture
 
-- `index.html` — application shell, navigation and Video.js HTML player module.
-- `app.js` — hash-based navigation, discovery, search, title details and playback-provider selection.
+- `index.html` — application shell and navigation.
+- `app.js` — hash-based navigation, discovery, search, title details and VidQueen playback.
 - `api.js` — centralized TMDB requests and image helpers.
 - `storage.js` — profile-aware watchlists and viewing history.
 - `account.js` — optional Supabase authentication and cloud sync.
@@ -27,17 +27,16 @@ NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, H
 
 Do not open `index.html` directly as a file: JavaScript modules require an HTTP server.
 
-## Playback providers
+## Playback
 
-The playback page offers three modes:
+NYX currently uses **VidQueen** as its only playback provider:
 
-- **VidQueen** — embeds `https://vidqueen.st/embed/movie/{TMDB_ID}` or `https://vidqueen.st/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`.
-- **VidSrc** — embeds the current documented VidSrc host, `https://vidsrc.sh/embed/movie/{TMDB_ID}` or `https://vidsrc.sh/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`. The VidSrc documentation identifies `vidsrc.sh` as its main embed domain.
-- **Video.js** — NYX native player UI for a direct media URL supplied by the user, such as an authorized MP4 or WebM file. HLS playback depends on browser support and the available media adapter.
+- Films: `https://vidqueen.st/embed/movie/{TMDB_ID}`
+- TV episodes: `https://vidqueen.st/embed/tv/{TMDB_ID}/{SEASON}/{EPISODE}`
 
-VidQueen and VidSrc run inside their own cross-origin iframes, so Video.js cannot replace their internal controls. Video.js is used for direct media URLs only. The Video.js HTML custom-element player is loaded from the official jsDelivr CDN; NYX remains a vanilla JavaScript app and does not use React.
+NYX keeps the season and episode selectors connected to the selected VidQueen embed. VidQueen operates its own player, controls, availability and playback. NYX does not host, download, proxy, extract or decrypt provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
 
-For VidSrc, NYX listens only for documented playback messages from the exact `https://vidsrc.sh` origin and stores progress in the active profile. VidQueen does not currently expose a verified progress API to NYX. External provider availability, content, ads, controls and playback are operated by those providers. NYX does not download, proxy, extract, decrypt or host provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
+Other providers can be considered and added later once a suitable server has been selected.
 
 ## Accounts and data
 
