@@ -84,11 +84,11 @@ async function playback(type,id){
     episodeSelect.innerHTML=episodes.map(ep=>`<option value="${ep.episode_number}">E${String(ep.episode_number).padStart(2,"0")} · ${esc(ep.name)}</option>`).join("")||'<option value="">No episodes found</option>';
     selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;
     episodeSelect.value=String(selectedEpisode);updateFrame();
-    episodeSelect.addEventListener("change",()=>{selectedEpisode=Number(episodeSelect.value);updateFrame()},{once:true});
    }catch(error){if(request===seasonRequest&&navId===navigationSequence)episodeSelect.innerHTML='<option value="">Unable to load episodes</option>'}
   };
   if(type==="tv"){
    document.querySelector("#source-season")?.addEventListener("change",event=>loadSeason(event.target.value));
+   document.querySelector("#source-episode")?.addEventListener("change",event=>{selectedEpisode=Number(event.target.value);updateFrame()});
    await loadSeason(selectedSeason);
   }
  }catch(error){if(navId===navigationSequence)setPage(errorHTML(error),"Playback",navId)}
