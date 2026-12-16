@@ -139,3 +139,25 @@ Before launch:
 3. Add the production domain to Supabase Auth's Site URL and allowed redirect URLs.
 4. Verify sign-in, cross-device profile sync, add-on CORS, playback compatibility and mobile layout on the deployed domain.
 5. Review the licensing and privacy implications of every third-party add-on users choose to install.
+
+
+## Local NYX Media Service (FFmpeg companion)
+
+The local development server automatically starts a companion process on `127.0.0.1:17890`. This follows the companion-service pattern used by Stremio Web, while keeping NYX's implementation independent of Stremio's private/internal service API.
+
+### Windows setup
+
+1. Install a trusted FFmpeg Windows build that includes **both** `ffmpeg.exe` and `ffprobe.exe`.
+2. Add the folder containing those executables to your Windows `PATH`.
+3. Close and reopen PowerShell so it picks up the updated PATH.
+4. In the NYX project folder, run `npm.cmd start` as usual. The website server starts the local media companion automatically.
+5. Open `http://127.0.0.1:17890/health` to confirm the companion reports `"ready": true`.
+
+The companion exposes a small local HTTP API:
+- `GET /health` — checks whether FFmpeg and FFprobe are available.
+- `POST /probe` — inspects the codecs and container of a user-selected HTTP(S) stream.
+- `GET /stream?url=...` — prepares fragmented MP4 for browser playback. H.264 video is copied when possible; other video codecs are converted to H.264, and non-AAC audio is converted to AAC stereo.
+
+On a NYX playback page, **Try enhanced playback** uses the companion for a selected direct stream. Standard browser playback remains the default. The first version streams conversion output in real time and does not yet provide frame-accurate seeking in enhanced mode. Video conversion can be demanding on older computers; audio-only conversion is preferred whenever the source video is already H.264.
+
+The companion binds only to loopback and accepts browser API calls from the local NYX development origins by default. It rejects non-HTTP(S) URLs and hosts that resolve to private network addresses. Add additional trusted website origins with `NYX_MEDIA_ALLOWED_ORIGINS` only when intentionally hosting NYX elsewhere. Do not expose the companion port directly to the internet. Some providers may require headers, cookies, DRM, or delivery methods that FFmpeg cannot access; those sources will still fail. Use only streams you are authorised to access.
