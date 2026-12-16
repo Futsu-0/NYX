@@ -173,4 +173,5 @@ function openSearch(initialQuery=""){
  document.querySelector("#close-full-search").addEventListener("click",()=>{document.body.classList.remove("search-page-open");home()});input.focus();
 }
 
+document.querySelector("[data-search-open]")?.addEventListener("click",()=>openSearch());
 window.addEventListener("hashchange",navigate);navigate();
