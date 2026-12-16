@@ -28,7 +28,7 @@ function continueSection(){
 }
 function activateHero(picks){let active=0;const slides=[...document.querySelectorAll("[data-hero-slide]")];const dots=[...document.querySelectorAll("[data-hero-to]")];const show=i=>{if(!slides.length)return;active=(i+picks.length)%picks.length;slides.forEach((s,n)=>s.classList.toggle("is-active",n===active));dots.forEach((d,n)=>d.classList.toggle("active",n===active));const count=document.querySelector("[data-hero-count]");if(count)count.textContent=String(active+1).padStart(2,"0")};dots.forEach(d=>d.addEventListener("click",()=>{show(Number(d.dataset.heroTo));start()}));document.querySelector("[data-hero-prev]")?.addEventListener("click",()=>{show(active-1);start()});document.querySelector("[data-hero-next]")?.addEventListener("click",()=>{show(active+1);start()});function start(){clearInterval(heroTimer);if(config.motion&&picks.length>1)heroTimer=setInterval(()=>show(active+1),8000)}show(0);start()}
 async function home(category="movies"){
- const navId=navigationSequence;setPage(loading(),"Discover",navId);
+ const navId=++navigationSequence;setPage(loading(),"Discover",navId);
  if(!hasApiKey()){setPage(setup(),"Setup",navId);return}
  try{
   const [movies,shows,top,anime]=await Promise.all([
@@ -47,7 +47,7 @@ async function home(category="movies"){
   if(navId!==navigationSequence)return;
   const activeCategory=["movies","tv","editor"].includes(category)?category:"movies";
   const categoryType=activeCategory==="tv"?"tv":"movie";
-  const categoryHistory=activeCategory==="editor"?[]:history.filter(item=>item.started&&item.media_type===categoryType);
+  const categoryHistory=activeCategory==="editor"?[]:readHistory().filter(item=>item.media_type===categoryType).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   let tasteIndex=0,activeTaste=categoryHistory[0]||null,similar=[];
   const loadSimilar=async item=>{if(!item)return [];const data=await tmdb("/"+(item.media_type==="tv"?"tv":"movie")+"/"+item.id+"/similar",{page:1});return (data.results||[]).slice(0,20)};
   if(activeTaste){try{similar=await loadSimilar(activeTaste)}catch{}}
@@ -58,7 +58,7 @@ async function home(category="movies"){
   const editorShelves=()=>shelf("Editor's Picks",editorPicks)+shelf("Critically Acclaimed",top.results);
   const activeShelves=activeCategory==="movies"?moviesShelves():activeCategory==="tv"?tvShelves():editorShelves();
   const tab=(id,label)=>'<button type="button" class="home-category '+(activeCategory===id?"active":"")+'" data-home-tab="'+id+'">'+label+'</button>';
-  setPage('<div class="discovery-home"><section class="nyx-search-container"><h1>What would you like to watch tonight?</h1><form class="nyx-home-search" id="home-search-form"><span aria-hidden="true">⌕</span><input id="home-search-input" type="search" placeholder="What do you want to watch?" autocomplete="off" aria-label="Search movies and TV shows"><button type="submit">Search</button></form></section>'+continueSection()+'<nav class="home-category-tabs" aria-label="Browse categories">'+tab("movies","Movies")+tab("tv","TV Shows")+tab("editor","Editor Picks")+'</nav><section class="home-tab-content">'+recommendation()+activeShelves+'</section></div>',"Discover",navId);
+  setPage('<div class="discovery-home"><section class="nyx-search-container" style="display:flex!important;visibility:visible!important;opacity:1!important;min-height:300px"><h1>What would you like to watch tonight?</h1><form class="nyx-home-search" id="home-search-form"><span aria-hidden="true">⌕</span><input id="home-search-input" type="search" placeholder="What do you want to watch?" autocomplete="off" aria-label="Search movies and TV shows"><button type="submit">Search</button></form></section>'+continueSection()+'<nav class="home-category-tabs" aria-label="Browse categories">'+tab("movies","Movies")+tab("tv","TV Shows")+tab("editor","Editor Picks")+'</nav><section class="home-tab-content">'+recommendation()+activeShelves+'</section></div>',"Discover",navId);
   document.querySelectorAll("[data-home-tab]").forEach(button=>button.addEventListener("click",()=>{if(button.dataset.homeTab===activeCategory)return;home(button.dataset.homeTab)}));
   document.querySelector("#clear-history")?.addEventListener("click",()=>{if(confirm("Clear your watch history?")){clearHistory();home(activeCategory)}});
   document.querySelector("#home-search-form")?.addEventListener("submit",event=>{event.preventDefault();openSearch(document.querySelector("#home-search-input")?.value||"")});
