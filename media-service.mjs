@@ -97,7 +97,7 @@ const server = http.createServer(async (req, res) => {
       const audioCodec = info.audio.length && info.audio.every(item => item.codec === "aac") ? "copy" : "aac";
       const args = ["-nostdin", "-hide_banner", "-loglevel", "error", "-rw_timeout", "20000000", "-protocol_whitelist", "http,https,tcp,tls,crypto,data", "-i", source, "-map", "0:v:0?", "-map", "0:a:0?", "-sn", "-dn"];
       if (videoCodec === "copy") args.push("-c:v", "copy");
-      else args.push("-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "29", "-vf", "scale='min(1280,iw)':-2");
+      else args.push("-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "29", "-vf", "scale='min(854,iw)':-2");
       if (audioCodec === "copy") args.push("-c:a", "copy");
       else args.push("-c:a", "aac", "-b:a", "128k", "-ac", "2");
       args.push("-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1");
