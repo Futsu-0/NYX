@@ -7,8 +7,8 @@ NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, H
 - `index.html` — application shell and navigation.
 - `app.js` — hash-based navigation, discovery, search, title details and VidQueen playback.
 - `api.js` — centralized TMDB requests and image helpers.
-- `storage.js` — profile-aware watchlists and viewing history.
-- `account.js` — optional Supabase authentication and cloud sync.
+- `storage.js` — profile-aware watchlists, episode-level Continue Watching and viewing history.
+- `account.js` — optional Supabase authentication, automatic cloud sync and reconnect retry.
 - `nyx.css` — responsive interface and playback styling.
 - `server.mjs` — lightweight Node server and server-side TMDB proxy.
 
@@ -45,7 +45,15 @@ The season and episode selectors rebuild the selected provider's embed when an e
 
 Optional Supabase Auth supports Google OAuth and email/password. Configure `supabaseUrl` and `supabaseAnonKey` in local `config.js`, run `supabase/schema.sql` in the Supabase SQL editor, and enable Google as an Auth provider in Supabase. The Supabase publishable key is public by design; never put a service-role/secret key in browser code.
 
-Cloud sync retains watchlists, profiles and appearance preferences. Obsolete playback-provider settings are ignored during account-data migration.
+Cloud sync retains all profiles, each profile’s watchlist and viewing history, plus appearance preferences. Local changes are queued automatically and retried when the browser reconnects. Profile data is isolated per profile and follows the signed-in account across devices. Obsolete playback-provider settings are ignored during account-data migration.
+
+## Continue Watching and recommendations
+
+NYX records the title and selected season/episode when the playback page opens or the selected episode changes. The Continue Watching shelf resumes at that episode, and users can mark an episode or film as watched. Third-party embeds do not generally expose their playback timestamp to NYX, so exact minute-and-second resume is not available unless a provider explicitly supports it. The home page also offers similar titles based on the most recently watched item and movie/series shelves based on genres in the active profile’s watchlist and history.
+
+## Profiles
+
+Use the profile chip in the top navigation or the Profiles panel in Settings to switch profiles, create new ones or remove profiles. Each profile has its own watchlist and viewing history. Up to six profiles are supported.
 
 ## Security
 
