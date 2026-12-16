@@ -1,46 +1,38 @@
 const KEY="nyx.watchlist.v1";
-const PROFILE_KEY="nyx.profiles.v1";
-const DEFAULT_PROFILE={id:"main",name:"My profile",avatar:"✦",createdAt:Date.now(),watchlist:[],history:[]};
-function readData(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||"null");
-    if(saved&&Array.isArray(saved.profiles)&&saved.profiles.length){
-      if(!saved.profiles.some(p=>p.id===saved.activeId))saved.activeId=saved.profiles[0].id;
-      return saved;
-    }
-  }catch{}
-  let legacy=[];try{legacy=JSON.parse(localStorage.getItem(KEY)||"[]")}catch{}
-  const first={...DEFAULT_PROFILE,watchlist:Array.isArray(legacy)?legacy:[]};
-  const data={activeId:first.id,profiles:[first]};
-  persist(data);return data;
+const HISTORY_KEY="nyx.history.v1";
+const AVATAR_KEY="nyx.avatar.v1";
+function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
+function emit(){if(typeof window!=="undefined")window.dispatchEvent(new Event("nyx:local-data-changed"))}
+function readLegacy(){
+ try{const data=JSON.parse(localStorage.getItem("nyx.profiles.v1")||"null");if(data&&Array.isArray(data.profiles)){const lists=data.profiles.flatMap(p=>Array.isArray(p.watchlist)?p.watchlist:[]),history=data.profiles.flatMap(p=>Array.isArray(p.history)?p.history:[]);return{lists,history}}}catch{}
+ return{lists:[],history:[]}
 }
-function persist(data){localStorage.setItem(PROFILE_KEY,JSON.stringify(data));if(typeof window!=="undefined")window.dispatchEvent(new Event("nyx:local-data-changed"))}
-function active(data=readData()){return data.profiles.find(p=>p.id===data.activeId)||data.profiles[0]}
-export function readProfiles(){const data=readData();return{activeId:data.activeId,profiles:data.profiles.map(({id,name,avatar,createdAt})=>({id,name,avatar,createdAt}))}}
-export function activeProfile(){const p=active();return{id:p.id,name:p.name,avatar:p.avatar}}
-export function createProfile(name,avatar="✦"){
-  const clean=String(name||"").trim().slice(0,24);if(!clean)throw new Error("Enter a profile name.");
-  const data=readData();if(data.profiles.length>=6)throw new Error("You can create up to 6 profiles.");
-  const profile={id:"p_"+Math.random().toString(36).slice(2,10),name:clean,avatar:String(avatar||"✦").slice(0,4),createdAt:Date.now(),watchlist:[],history:[]};
-  data.profiles.push(profile);data.activeId=profile.id;persist(data);return profile;
+function migrate(){
+ if(localStorage.getItem("nyx.profiles.v1")!==null){
+  const old=readLegacy(),lists=[...readArray(KEY),...old.lists],history=[...readArray(HISTORY_KEY),...old.history];
+  const unique=(items,key)=>[...new Map(items.filter(x=>x&&x.id).map(x=>[key(x),x])).values()];
+  localStorage.setItem(KEY,JSON.stringify(unique(lists,x=>x.media_type+":"+x.id)));
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(unique(history,x=>x.media_type+":"+x.id+":"+x.season+":"+x.episode).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100)));
+  localStorage.removeItem("nyx.profiles.v1");
+ }
 }
-export function switchProfile(id){const data=readData();if(!data.profiles.some(p=>p.id===id))throw new Error("That profile could not be found.");data.activeId=id;persist(data);return active(data)}
-export function deleteProfile(id){const data=readData();if(data.profiles.length<=1)throw new Error("Keep at least one profile.");data.profiles=data.profiles.filter(p=>p.id!==id);if(data.activeId===id)data.activeId=data.profiles[0].id;persist(data);return readProfiles()}
-export function readWatchlist(){const p=active();return Array.isArray(p.watchlist)?p.watchlist.filter(item=>item&&item.id&&["movie","tv"].includes(item.media_type)):[]}
-export const isSaved=item=>readWatchlist().some(saved=>saved.id===item.id&&saved.media_type===item.media_type);
+migrate();
+export function readWatchlist(){return readArray(KEY).filter(x=>x&&x.id&&["movie","tv"].includes(x.media_type))}
+export const isSaved=item=>readWatchlist().some(x=>x.id===item.id&&x.media_type===item.media_type);
 export function toggleSaved(item){
-  const data=readData(),p=active(data),exists=p.watchlist.some(saved=>saved.id===item.id&&saved.media_type===item.media_type);
-  p.watchlist=exists?p.watchlist.filter(saved=>!(saved.id===item.id&&saved.media_type===item.media_type)):[{id:item.id,media_type:item.media_type,title:item.title||item.name||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",vote_average:item.vote_average||0,release_date:item.release_date||item.first_air_date||"",genre_ids:item.genre_ids||[]},...p.watchlist];
-  try{persist(data);return{saved:!exists,list:p.watchlist}}catch{throw new Error("Browser storage is unavailable. Check site storage permissions.")}
+ const list=readWatchlist(),exists=list.some(x=>x.id===item.id&&x.media_type===item.media_type),next=exists?list.filter(x=>!(x.id===item.id&&x.media_type===item.media_type)):[{id:item.id,media_type:item.media_type,title:item.title||item.name||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",vote_average:item.vote_average||0,release_date:item.release_date||item.first_air_date||"",genre_ids:item.genre_ids||[]},...list];
+ localStorage.setItem(KEY,JSON.stringify(next));emit();return{saved:!exists,list:next};
 }
-export function readHistory(){const p=active();return Array.isArray(p.history)?p.history:[]}
+export function readHistory(){return readArray(HISTORY_KEY)}
 export function saveProgress(item,progress){
-  if(!item?.id||!["movie","tv"].includes(item.media_type))return;
-  const data=readData(),p=active(data),entry={id:item.id,media_type:item.media_type,title:item.title||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",genre_ids:Array.isArray(item.genre_ids)?item.genre_ids:[],duration:Number(progress.duration)||0,position:Number(progress.position)||0,season:Number(progress.season)||null,episode:Number(progress.episode)||null,updatedAt:Date.now(),completed:Boolean(progress.completed),started:Boolean(progress.started)||Number(progress.position)>15};
-  p.history=p.history.filter(x=>!(x.id===entry.id&&x.media_type===entry.media_type&&x.season===entry.season&&x.episode===entry.episode));
-  if(entry.started||entry.completed)p.history.unshift(entry);
-  p.history=p.history.slice(0,100);persist(data);
+ if(!item?.id||!["movie","tv"].includes(item.media_type))return;
+ const entry={id:item.id,media_type:item.media_type,title:item.title||item.name||"Untitled",poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,overview:item.overview||"",genre_ids:Array.isArray(item.genre_ids)?item.genre_ids:[],duration:Number(progress.duration)||0,position:Number(progress.position)||0,season:Number(progress.season)||null,episode:Number(progress.episode)||null,updatedAt:Date.now(),completed:Boolean(progress.completed),started:Boolean(progress.started)||Number(progress.position)>0};
+ const history=readHistory().filter(x=>!(x.id===entry.id&&x.media_type===entry.media_type&&x.season===entry.season&&x.episode===entry.episode));
+ if(entry.started||entry.completed)history.unshift(entry);
+ localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(0,100)));emit();
 }
 export function markEpisodeWatched(item,progress){saveProgress(item,{...progress,started:true,completed:true,position:1,duration:1})}
-export function clearHistory(){const data=readData();active(data).history=[];persist(data)}
-export function clearWatchlist(){const data=readData();active(data).watchlist=[];persist(data)}
+export function clearHistory(){localStorage.setItem(HISTORY_KEY,"[]");emit()}
+export function clearWatchlist(){localStorage.setItem(KEY,"[]");emit()}
+export function readAvatar(){return localStorage.getItem(AVATAR_KEY)||"avatar-01"}
+export function setAvatar(value){if(!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit()}
