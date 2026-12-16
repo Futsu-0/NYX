@@ -174,4 +174,5 @@ function openSearch(initialQuery=""){
 }
 
 
+document.querySelector(".topbar-menu-panel")?.addEventListener("click",event=>{if(event.target.closest("a"))document.querySelector(".topbar-menu")?.removeAttribute("open")});document.addEventListener("click",event=>{const menu=document.querySelector(".topbar-menu");if(menu&&!menu.contains(event.target))menu.removeAttribute("open")});
 window.addEventListener("hashchange",navigate);navigate();
