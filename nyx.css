@@ -453,3 +453,5 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .nyx-enhanced-playback{margin-top:12px;min-height:40px}
 .nyx-enhanced-playback:disabled{opacity:.65;cursor:wait}
 .media-service-note{max-width:680px;margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+
+.nyx-enhanced-playback[hidden]{display:none}
