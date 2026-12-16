@@ -47,19 +47,19 @@ async function home(category="movies"){
   if(navId!==navigationSequence)return;
   const activeCategory=["movies","tv","editor"].includes(category)?category:"movies";
   const categoryType=activeCategory==="tv"?"tv":"movie";
-  const categoryHistory=history.filter(item=>item.media_type===categoryType);
-  let tasteIndex=0,activeTaste=categoryHistory[0]||history.find(item=>item.media_type===categoryType)||null,similar=[];
+  const categoryHistory=activeCategory==="editor"?[]:history.filter(item=>item.started&&item.media_type===categoryType);
+  let tasteIndex=0,activeTaste=categoryHistory[0]||null,similar=[];
   const loadSimilar=async item=>{if(!item)return [];const data=await tmdb("/"+(item.media_type==="tv"?"tv":"movie")+"/"+item.id+"/similar",{page:1});return (data.results||[]).slice(0,20)};
   if(activeTaste){try{similar=await loadSimilar(activeTaste)}catch{}}
   const shelf=(name,items)=>section(name,items||[]);
-  const recommendation=()=>activeTaste&&similar.length?'<section class="content-section recommendation-section"><div class="section-heading recommendation-heading"><div><h2>Because You Watched: '+esc(activeTaste.title)+'</h2><a class="view-more" href="#watchlist">View more →</a></div><button type="button" class="recommendation-change" id="change-recommendation">Change <span>⌄</span></button></div><div class="media-row recommendation-row">'+similar.map(card).join("")+'</div></section>':(history.length?'<section class="content-section recommendation-section"><div class="section-heading"><h2>Because You Watched</h2></div><p class="muted">Watch a '+(categoryType==="tv"?"TV show":"movie")+' to get recommendations in this category.</p></section>':"");
+  const recommendation=()=>activeCategory!=="editor"&&activeTaste&&similar.length?'<section class="content-section recommendation-section"><div class="section-heading recommendation-heading"><div><h2>Because You Watched: '+esc(activeTaste.title)+'</h2><a class="view-more" href="#watchlist">View more →</a></div><button type="button" class="recommendation-change" id="change-recommendation">Change <span>⌄</span></button></div><div class="media-row recommendation-row">'+similar.map(card).join("")+'</div></section>':"";
   const moviesShelves=()=>shelf("Trending Movies",movies.results)+shelf("Popular Movies",top.results)+(tailoredMovies.length?shelf("Picked for You",tailoredMovies):"");
   const tvShelves=()=>shelf("Popular TV Shows",shows.results)+(tailoredShows.length?shelf("Series Picked for You",tailoredShows):"")+shelf("Anime",anime.results);
   const editorShelves=()=>shelf("Editor's Picks",editorPicks)+shelf("Critically Acclaimed",top.results);
   const activeShelves=activeCategory==="movies"?moviesShelves():activeCategory==="tv"?tvShelves():editorShelves();
   const tab=(id,label)=>'<button type="button" class="home-category '+(activeCategory===id?"active":"")+'" data-home-tab="'+id+'">'+label+'</button>';
   setPage('<div class="discovery-home"><section class="nyx-search-container"><h1>What would you like to watch tonight?</h1><form class="nyx-home-search" id="home-search-form"><span aria-hidden="true">⌕</span><input id="home-search-input" type="search" placeholder="What do you want to watch?" autocomplete="off" aria-label="Search movies and TV shows"><button type="submit">Search</button></form></section>'+continueSection()+'<nav class="home-category-tabs" aria-label="Browse categories">'+tab("movies","Movies")+tab("tv","TV Shows")+tab("editor","Editor Picks")+'</nav><section class="home-tab-content">'+recommendation()+activeShelves+'</section></div>',"Discover",navId);
-  document.querySelectorAll("[data-home-tab]").forEach(button=>button.addEventListener("click",()=>home(button.dataset.homeTab)));
+  document.querySelectorAll("[data-home-tab]").forEach(button=>button.addEventListener("click",()=>{if(button.dataset.homeTab===activeCategory)return;home(button.dataset.homeTab)}));
   document.querySelector("#clear-history")?.addEventListener("click",()=>{if(confirm("Clear your watch history?")){clearHistory();home(activeCategory)}});
   document.querySelector("#home-search-form")?.addEventListener("submit",event=>{event.preventDefault();openSearch(document.querySelector("#home-search-input")?.value||"")});
   const bindRecommendation=()=>{const button=document.querySelector("#change-recommendation");if(!button)return;button.onclick=async()=>{if(categoryHistory.length<2){notify("Watch more "+(categoryType==="tv"?"TV shows":"movies")+" to rotate these recommendations.");return}tasteIndex=(tasteIndex+1)%categoryHistory.length;activeTaste=categoryHistory[tasteIndex];button.disabled=true;try{similar=await loadSimilar(activeTaste);const host=document.querySelector(".recommendation-section");if(host)host.outerHTML=recommendation();bindRecommendation()}catch{notify("Couldn't refresh recommendations.")}finally{const next=document.querySelector("#change-recommendation");if(next)next.disabled=false}}};
@@ -173,5 +173,5 @@ function openSearch(initialQuery=""){
  document.querySelector("#close-full-search").addEventListener("click",()=>{document.body.classList.remove("search-page-open");home()});input.focus();
 }
 
-document.querySelector("[data-search-open]")?.addEventListener("click",()=>openSearch());
+
 window.addEventListener("hashchange",navigate);navigate();
