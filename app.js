@@ -1,8 +1,6 @@
 import { tmdb, posterUrl, titleOf, yearOf, mediaTypeOf, hasApiKey } from "./api.js";
 import { readWatchlist, isSaved, toggleSaved, readProfiles, activeProfile, createProfile, switchProfile, deleteProfile, readHistory, saveProgress, clearHistory, clearWatchlist } from "./storage.js";
-import { installAddon, removeAddon, setAddonEnabled, installedAddons, findAddonStreams } from "./addons.js";
 import { mountAccountPanel } from "./account.js";
-import { mediaServiceStatus, inspectMedia, enhancedMediaUrl } from "./media-service-client.js";
 
 const root=document.querySelector("#app"),toast=document.querySelector("#toast");
 let searchTimer,searchSequence=0,navigationSequence=0,toastTimer,heroTimer,serviceState=null,currentRouteHash=location.hash,detailReturnHash="#search";
@@ -37,19 +35,12 @@ async function renderService(reset){const navId=navigationSequence,s=serviceStat
 async function appendServicePage(){const navId=navigationSequence,s=serviceState,grid=document.querySelector(".service-grid"),button=document.querySelector("#load-more");if(!grid||!button)return;button.disabled=true;button.innerHTML='<span class="button-inline-orbit"></span> Loading';try{const endpoint=s.kind==="movie"?"/discover/movie":"/discover/tv",args={with_watch_providers:s.id,watch_region:"US",with_watch_monetization_types:"flatrate",sort_by:s.sort,page:s.page};if(s.genre)args.with_genres=s.genre;if(s.year)args[s.kind==="movie"?"primary_release_year":"first_air_date_year"]=s.year;if(s.rating)args["vote_average.gte"]=s.rating;const data=await tmdb(endpoint,args);if(navId!==navigationSequence||s!==serviceState||!grid.isConnected)return;grid.insertAdjacentHTML("beforeend",(data.results||[]).map(card).join(""));document.querySelector(".service-results-head span").textContent=data.total_results+" results";if(s.page>=(data.total_pages||1))button.remove();else{button.disabled=false;button.textContent="Load more titles"}}catch(e){if(navId===navigationSequence&&s===serviceState&&grid.isConnected){s.page--;button.disabled=false;button.textContent="Try again";notify(e.message)}}}
 function watchlist(){const items=readWatchlist();setPage(`<section class="page-heading"><span class="eyebrow">YOUR PERSONAL COLLECTION</span><h1>My <em>watchlist.</em></h1><p>Everything you’ve saved, ready when you are.</p></section>${items.length?`<div class="results-grid">${items.map(card).join("")}</div>`:'<div class="state-panel"><h2>Your list is waiting.</h2><p>Save a title and it will appear here.</p><a class="button" href="#search">Find something to watch</a></div>'}`,"My list")}
 function settings(){
- const addons=installedAddons();
- setPage(`<section class="page-heading"><span class="eyebrow">MAKE NYX YOURS</span><h1>Settings<span>.</span></h1><p>Fine-tune the look, playback sources and feel of your discovery space.</p></section>
+ setPage(`<section class="page-heading"><span class="eyebrow">MAKE NYX YOURS</span><h1>Settings<span>.</span></h1><p>Fine-tune the look and feel of your discovery space.</p></section>
  <div class="settings-layout">
   <section class="settings-panel account-panel" id="account-panel"><span class="eyebrow">YOUR NYX ACCOUNT</span><h2>Loading account options…</h2></section>
   <section class="settings-panel profile-manager" id="profile-manager"><span class="eyebrow">WHO’S WATCHING?</span><h2>Profiles</h2><p>Separate watchlists and viewing progress for everyone sharing this NYX account.</p><div class="profile-list" id="profile-list"></div><form id="profile-create-form" class="profile-create-form"><input id="profile-name" maxlength="24" placeholder="New profile name" aria-label="New profile name" required><select id="profile-avatar" aria-label="Profile icon"><option>✦</option><option>☾</option><option>★</option><option>✿</option><option>⚡</option></select><button class="button" type="submit">Add profile</button></form><p class="account-status">Up to 6 profiles. Each profile has its own watchlist and Continue Watching history.</p></section>
   <section class="settings-panel"><span class="eyebrow">APPEARANCE</span><h2>Choose your accent</h2><p>Give the interface a little personality. Your choice is saved on this device.</p><div class="swatches">${[["violet","Violet"],["blue","Ice blue"],["ember","Ember"],["mint","Mint"]].map(([v,n])=>`<button class="swatch ${config.accent===v?"selected":""}" data-accent="${v}"><i></i>${n}</button>`).join("")}</div><h2>Browsing density</h2><p>Choose how much content you want to see at once.</p><div class="choice-row"><button class="choice ${config.density==="comfortable"?"selected":""}" data-density="comfortable">Comfortable</button><button class="choice ${config.density==="compact"?"selected":""}" data-density="compact">Compact</button></div><h2>Motion effects</h2><p>Keep transitions subtle or turn them off for a calmer experience.</p><label class="toggle-row"><span>Interface animations</span><input type="checkbox" id="motion-toggle" ${config.motion?"checked":""}><span class="toggle-ui"></span></label></section>
-  <section class="settings-panel addon-hub-panel"><div class="addon-hub-heading"><div><span class="eyebrow">PERSONAL PLAYBACK SOURCES</span><h2>NYX Add-on Hub</h2><p>Connect compatible Stremio add-ons to discover streams for titles in NYX.</p></div><span class="addon-hub-icon">✳</span></div>
-   <form id="addon-install-form" class="addon-install-form"><label for="addon-url">Add-on manifest URL</label><div class="addon-url-row"><input id="addon-url" type="url" placeholder="https://example.com/manifest.json" autocomplete="url" required><button class="button" id="install-addon" type="submit">Add add-on</button></div><p class="addon-form-status" id="addon-status" aria-live="polite">Paste a Stremio-compatible manifest URL. NYX will validate it before installation.</p></form>
-   <div class="addon-list-heading"><h3>Your add-ons</h3><span>${addons.length} installed</span></div>
-   <div id="addon-list" class="addon-list">${addons.length?addons.map(a=>`<article class="addon-item" data-addon-url="${esc(a.url)}" data-addon-id="${esc(a.manifest.id)}"><div class="addon-item-mark">✳</div><div class="addon-item-copy"><strong>${esc(a.manifest.name)}</strong><span>${esc(a.manifest.description||"Stremio-compatible add-on")}</span><small>${esc(a.manifest.version||"Version not specified")} · ${a.manifest.behaviorHints?.configurationRequired?"Needs setup":a.enabled?"Enabled":"Disabled"}</small></div><label class="addon-enabled"><input type="checkbox" data-addon-toggle ${a.enabled?"checked":""}><span>Enabled</span></label><button type="button" class="addon-remove" data-addon-remove aria-label="Remove ${esc(a.manifest.name)}">×</button></article>`).join(""):'<div class="addon-empty"><span>✳</span><strong>No add-ons installed yet</strong><p>Add a compatible manifest URL to bring your own playback sources to NYX.</p></div>'}</div>
-   <div class="addon-trust-note"><strong>Third-party integrations</strong><p>Add-ons are created and operated by independent developers. NYX does not control, audit or guarantee their content, availability or licensing. Install only add-ons you trust. Add-ons may receive requests revealing which titles you look up. Your installed list is stored in this browser.</p></div>
-  </section>
-  <section class="settings-panel about-panel"><span class="eyebrow">ABOUT THE PROJECT</span><h2>NYX, your cinema companion.</h2><p>A lightweight discovery experience for films and series. Browse trending releases, explore studios and streaming catalogues, and keep a personal watchlist.</p><p class="notice">Catalogue data and artwork provided by TMDB. Streaming availability varies by country. Streaming availability is shown using a broad US catalogue where provider data is available.</p><h2>Your data</h2><p>Your data stays on this device until you sign in. With cloud sync enabled, your watchlist, add-ons and preferences follow your account across devices.</p><button class="button button-secondary" id="clear-list">Clear my watchlist</button></section>
+  <section class="settings-panel about-panel"><span class="eyebrow">ABOUT THE PROJECT</span><h2>NYX, your cinema companion.</h2><p>A lightweight discovery experience for films and series. Browse trending releases, explore studios and streaming catalogues, and keep a personal watchlist.</p><p class="notice">Catalogue data and artwork provided by TMDB. Streaming availability varies by country. Streaming availability is shown using a broad US catalogue where provider data is available.</p><h2>Your data</h2><p>Your data stays on this device until you sign in. With cloud sync enabled, your watchlist, profiles and preferences follow your account across devices.</p><button class="button button-secondary" id="clear-list">Clear my watchlist</button></section>
  </div>`,"Settings");
  mountAccountPanel(document.querySelector("#account-panel"),settings);
   const profileList=document.querySelector("#profile-list");
@@ -60,149 +51,47 @@ function settings(){
  document.querySelectorAll("[data-density]").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.density;if(!["comfortable","compact"].includes(next)||next===config.density)return;config.density=next;localStorage.setItem("nyx.density",next);window.dispatchEvent(new Event("nyx:local-data-changed"));applyPrefs();document.querySelectorAll("[data-density]").forEach(choice=>{const selected=choice===b;choice.classList.toggle("selected",selected);choice.setAttribute("aria-pressed",String(selected))})}));
  document.querySelector("#motion-toggle").addEventListener("change",e=>{config.motion=e.target.checked;localStorage.setItem("nyx.motion",config.motion?"on":"off");window.dispatchEvent(new Event("nyx:local-data-changed"));applyPrefs()});
  document.querySelector("#clear-list").addEventListener("click",()=>{if(confirm("Remove all saved titles from this profile?")){clearWatchlist();notify("Watchlist cleared.");settings()}});
- const form=document.querySelector("#addon-install-form"),urlInput=document.querySelector("#addon-url"),status=document.querySelector("#addon-status"),list=document.querySelector("#addon-list"),install=document.querySelector("#install-addon");
- form.addEventListener("submit",async e=>{e.preventDefault();install.disabled=true;install.textContent="Checking…";status.textContent="Checking the manifest and add-on capabilities…";status.className="addon-form-status";try{const addon=await installAddon(urlInput.value);notify(addon.manifest.name+" installed.");settings()}catch(error){status.textContent=error.message;status.classList.add("is-error");install.disabled=false;install.textContent="Add add-on"}});
- list.querySelectorAll("[data-addon-toggle]").forEach(input=>input.addEventListener("change",()=>{const item=input.closest("[data-addon-url]");setAddonEnabled(item.dataset.addonUrl,input.checked);item.querySelector(".addon-item-copy small").textContent=(item.querySelector(".addon-item-copy small").textContent.split(" · ")[0])+" · "+(input.checked?"Enabled":"Disabled");notify(input.checked?"Add-on enabled.":"Add-on disabled.")}));
- list.querySelectorAll("[data-addon-remove]").forEach(button=>button.addEventListener("click",()=>{const item=button.closest("[data-addon-url]");const name=item.querySelector(".addon-item-copy strong").textContent;if(confirm("Remove "+name+" from NYX?")){removeAddon(item.dataset.addonId||item.dataset.addonUrl);settings();notify("Add-on removed.")}}));
 }async function details(type,id){const navId=navigationSequence;setPage(loading(),"Title",navId);if(!hasApiKey()){setPage(setup(),"Setup",navId);return}try{const x=await tmdb(`/${type}/${id}`,{append_to_response:"credits,videos,watch/providers"});if(navId!==navigationSequence)return;const saved=isSaved({...x,media_type:type}),trailer=(x.videos?.results||[]).find(v=>v.site==="YouTube"&&v.type==="Trailer")||(x.videos?.results||[]).find(v=>v.site==="YouTube"),cast=(x.credits?.cast||[]).slice(0,10),genresList=(x.genres||[]).map(g=>g.name),back=detailReturnHash||"#search",backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",providersFound=x["watch/providers"]?.results?.US?.flatrate||[];let episodes="";if(type==="tv"&&x.seasons?.length)episodes=`<section class="detail-section"><div class="section-heading"><h2>Seasons & episodes</h2><span>${x.number_of_seasons||x.seasons.length} seasons</span></div><div class="season-grid">${x.seasons.filter(s=>s.season_number>0||x.seasons.length===1).map(s=>`<article class="season-card"><div class="season-art">${s.poster_path?`<img loading="lazy" src="${posterUrl(s.poster_path)}" alt="">`:'<span>NYX</span>'}</div><div><h3>${esc(s.name)}</h3><p>${s.episode_count||0} episodes · ${esc((s.air_date||"").slice(0,4))}</p><button class="text-action" data-season="${s.season_number}">View episodes ↗</button></div></article>`).join("")}</div><div id="episode-list"></div></section>`;setPage(`<div class="detail-page"><a class="back-link" href="${back}">← Back to discover</a><section class="detail-hero" style="${backdrop?`--detail-image:url('${backdrop}')`:""}"><div class="detail-shade"></div><div class="detail-main"><div class="detail-poster">${x.poster_path?`<img src="${posterUrl(x.poster_path)}" alt="${esc(titleOf(x))} poster">`:""}</div><div class="detail-copy"><span class="eyebrow">${type==="tv"?"SERIES":"FEATURE FILM"} · ${esc(yearOf(x))}</span><h1>${esc(titleOf(x))}</h1><div class="detail-meta"><span>★ ${x.vote_average?Number(x.vote_average).toFixed(1):"NR"} / 10</span><span>${esc(type==="tv"?(x.number_of_seasons||0)+" seasons":(x.runtime||"—")+" min")}</span><span>${esc(genresList.join(" · "))}</span></div><p class="detail-overview">${esc(x.overview||"No description available.")}</p><div class="detail-actions"><a class="button play-title-button" href="#play/${type}/${x.id}"><span aria-hidden="true">▶</span> Play title</a><button class="button button-secondary" id="save-title">${saved?"✓ In my list":"＋ Add to my list"}</button></div></div></div></section><div class="detail-content">${trailer?`<section class="trailer-section"><div class="section-heading"><div><span class="eyebrow">OFFICIAL VIDEO</span><h2>Watch the trailer</h2></div><span>YouTube</span></div><div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?rel=0" title="${esc(titleOf(x))} trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>`:'<section class="trailer-section trailer-unavailable"><div class="section-heading"><h2>Trailer</h2></div><p class="muted">A YouTube trailer isn’t available for this title yet.</p></section>'}${episodes}<section class="detail-section"><div class="section-heading"><h2>Cast & crew</h2><span>Featured cast</span></div><div class="cast-grid">${cast.map(p=>`<div class="cast-card">${p.profile_path?`<img loading="lazy" src="${posterUrl(p.profile_path,"w185")}" alt="">`:'<div class="cast-placeholder">NYX</div>'}<strong>${esc(p.name)}</strong><span>${esc(p.character||"")}</span></div>`).join("")}</div></section>${providersFound.length?`<section class="detail-section"><h2>Available to stream</h2><div class="provider-row">${providersFound.map(p=>`<span class="provider-pill">${p.logo_path?`<img src="${posterUrl(p.logo_path,"w92")}" alt="">`:""}${esc(p.provider_name)}</span>`).join("")}</div></section>`:""}</div></div>`,titleOf(x));document.querySelector("#save-title").addEventListener("click",()=>{try{const r=toggleSaved({...x,media_type:type,backdrop_path:x.backdrop_path,genre_ids:(x.genres||[]).map(g=>g.id)});notify(r.saved?"Added to your list.":"Removed from your list.");document.querySelector("#save-title").textContent=r.saved?"✓ In my list":"＋ Add to my list"}catch(e){notify(e.message)}});document.querySelectorAll("[data-season]").forEach(b=>b.addEventListener("click",()=>loadEpisodes(id,b.dataset.season)))}catch(e){setPage(errorHTML(e),"Title",navId)}}
 async function playback(type,id){
  const navId=navigationSequence;
  if(!["movie","tv"].includes(type)){setPage(errorHTML(new Error("Unsupported title type.")),"Playback",navId);return}
  setPage(loading(),"Now playing",navId);
  try{
-  const [x,external]=await Promise.all([tmdb(`/${type}/${encodeURIComponent(id)}`),tmdb(`/${type}/${encodeURIComponent(id)}/external_ids`).catch(()=>({}))]);
+  const x=await tmdb(`/${type}/${encodeURIComponent(id)}`);
   if(navId!==navigationSequence)return;
-  const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",poster=x.poster_path?posterUrl(x.poster_path,"w500"):"",imdb=external.imdb_id||"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),progressItem={id:x.id,media_type:type,title:name,poster_path:x.poster_path,backdrop_path:x.backdrop_path,overview:x.overview,genre_ids:x.genres?.map(g=>g.id)||[]};
-  const seasons=(x.seasons||[]).filter(season=>season.season_number>0);
+  const name=titleOf(x),year=yearOf(x),backdrop=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"",historyItem=readHistory().find(item=>item.id===x.id&&item.media_type===type),seasons=(x.seasons||[]).filter(season=>season.season_number>0);
+  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=historyItem?.episode||1,seasonRequest=0;
+  const embedUrl=()=>type==="movie"
+   ?`https://vidqueen.st/embed/movie/${encodeURIComponent(id)}?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25`
+   :`https://vidqueen.st/embed/tv/${encodeURIComponent(id)}/${encodeURIComponent(selectedSeason)}/${encodeURIComponent(selectedEpisode)}?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25`;
   setPage(`<main class="playback-page">
    <a class="back-link playback-back" href="#title/${type}/${encodeURIComponent(id)}">← Back to title</a>
-   <section class="playback-heading"><div><span class="eyebrow">NYX PLAYER · ADD-ON STREAMS</span><h1>${esc(name)}</h1><p>${esc(year)} · ${type==="tv"?"Series":"Feature film"}</p></div><span class="playback-status" id="media-service-status"><i></i> Checking media service…</span></section>
-   <section class="cinema-player" id="cinema-player" style="${backdrop?`--player-backdrop:url('${backdrop}')`:""}">
-    <div class="player-vignette"></div><div class="player-poster">${poster?`<img src="${poster}" alt="">`:"<span>NYX</span>"}</div>
-    <div class="player-message"><span class="player-play-mark">▶</span><strong>Choose a source to begin.</strong><p>NYX will show compatible streams returned by your enabled add-ons. No video source is supplied by TMDB.</p><span class="player-coming">AWAITING SOURCE SELECTION</span></div>
-   </section>
-   ${type==="tv"?`<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">${seasons.map(season=>`<option value="${season.season_number}">${esc(season.name||"Season "+season.season_number)}</option>`).join("")}</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>`:""}
-   <section class="stream-source-section"><div class="stream-section-heading"><div><span class="eyebrow">YOUR INSTALLED ADD-ONS</span><h2>Available streams</h2><p>Choose a source. Availability and compatibility depend on the add-on and its provider.</p></div><a class="text-action" href="#settings">Manage add-ons ↗</a></div><div id="stream-results" class="stream-results"><div class="stream-loading"><span class="button-inline-orbit"></span> Checking your add-ons…</div></div></section>
-   <section class="playback-info"><div><span class="eyebrow">SOURCE INFORMATION</span><h2>Bring your own add-ons</h2><p>NYX queries only the add-ons you have installed and enabled. Add-on responses are third-party data; NYX does not verify ownership, licensing or availability of their sources.</p></div><a class="button button-secondary" href="#title/${type}/${encodeURIComponent(id)}">Title details</a></section>
+   <section class="playback-heading"><div><span class="eyebrow">NYX PLAYER · VIDQUEEN</span><h1>${esc(name)}</h1><p>${esc(year)} · ${type==="tv"?"Series":"Feature film"}</p></div><span class="playback-status service-ready"><i></i> Embedded player</span></section>
+   ${type==="tv"?`<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">${seasons.map(season=>`<option value="${season.season_number}" ${Number(selectedSeason)===season.season_number?"selected":""}>${esc(season.name||"Season "+season.season_number)}</option>`).join("")}</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>`:""}
+   <section class="cinema-player vidqueen-player" id="cinema-player" style="${backdrop?`--player-backdrop:url('${backdrop}')`:""}"><iframe class="nyx-stream-embed" id="vidqueen-frame" src="${embedUrl()}" title="${esc(name)} on VidQueen" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
+   <section class="playback-info"><div><span class="eyebrow">PLAYBACK</span><h2>Powered by VidQueen</h2><p>The player is provided by VidQueen and loads inside NYX. Playback availability, controls and episode progression are managed by the embedded player.</p></div><a class="button button-secondary" href="#title/${type}/${encodeURIComponent(id)}">Title details</a></section>
   </main>`,"Now playing · "+name,navId);
-  let selectedSeason=historyItem?.season||seasons[0]?.season_number||1, selectedEpisode=historyItem?.episode||1, seasonRequest=0;
-  const results=document.querySelector("#stream-results");
-  const player=document.querySelector("#cinema-player");
-  const mediaStatusBadge=document.querySelector("#media-service-status");
-  mediaServiceStatus().then(status=>{
-   if(!mediaStatusBadge?.isConnected)return;
-   mediaStatusBadge.innerHTML=`<i></i> ${status.ready?"NYX Media Service ready":status.online?"Install FFmpeg to enable enhanced playback":"Media Service offline"}`;
-   mediaStatusBadge.classList.toggle("service-ready",status.ready);
-  });
-  let currentStreams=[];
-  const renderStreamResults=streams=>{
-   currentStreams=streams;
-   if(!streams.length){results.innerHTML=`<div class="addon-no-streams"><strong>No streams returned.</strong><p>${imdb?"Try another enabled add-on, or check whether your add-ons support this title.":"This title has no IMDb ID in TMDB, which is needed to match Stremio streams."}</p><a href="#settings">Open Add-on Hub ↗</a></div>`;return}
-   results.innerHTML=streams.map((stream,index)=>`<button type="button" class="stream-option" data-stream-index="${index}"><span class="stream-option-icon">${stream.ytId?"▶":stream.url?"▷":"↗"}</span><span class="stream-option-copy"><strong>${esc(stream.title)}</strong><small>${esc(stream.addonName)}${stream.subtitles.length?" · "+stream.subtitles.length+" subtitle track(s)":""}</small>${stream.description?`<em>${esc(stream.description)}</em>`:""}</span><span class="stream-option-action">${stream.ytId||stream.url?"Play":stream.externalUrl?"Open provider":"Details"} <b>↗</b></span></button>`).join("");
-   results.querySelectorAll("[data-stream-index]").forEach(button=>button.addEventListener("click",()=>{results.querySelectorAll(".stream-option").forEach(option=>option.classList.remove("is-selected"));button.classList.add("is-selected");playSelectedStream(currentStreams[Number(button.dataset.streamIndex)]);}));
-  };
-  const queryStreams=async()=>{
-   if(!imdb){renderStreamResults([]);return}
-   results.innerHTML='<div class="stream-loading"><span class="button-inline-orbit"></span> Checking installed add-ons…</div>';
-   const streamType=type==="tv"?"series":"movie",streamId=type==="tv"?`${imdb}:${selectedSeason}:${selectedEpisode}`:imdb;
-   try{const streams=await findAddonStreams(streamType,streamId);if(navId===navigationSequence)renderStreamResults(streams)}catch(error){if(navId===navigationSequence)results.innerHTML=`<div class="addon-no-streams"><strong>Could not query add-ons.</strong><p>${esc(error.message)}</p></div>`}
-  };
+  const frame=document.querySelector("#vidqueen-frame");
+  const updateFrame=()=>{if(frame?.isConnected)frame.src=embedUrl()};
   const loadSeason=async season=>{
    const request=++seasonRequest;selectedSeason=Number(season);
    const episodeSelect=document.querySelector("#source-episode");if(!episodeSelect)return;
    episodeSelect.innerHTML='<option value="">Loading…</option>';
-   try{const data=await tmdb(`/tv/${encodeURIComponent(id)}/season/${selectedSeason}`);if(request!==seasonRequest||navId!==navigationSequence)return;
-    const episodes=data.episodes||[];episodeSelect.innerHTML=episodes.map(ep=>`<option value="${ep.episode_number}">E${String(ep.episode_number).padStart(2,"0")} · ${esc(ep.name)}</option>`).join("")||'<option value="">No episodes found</option>';
-    selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;episodeSelect.value=String(selectedEpisode);await queryStreams();
-   }catch(error){episodeSelect.innerHTML='<option value="">Unable to load episodes</option>';results.innerHTML=`<div class="addon-no-streams"><p>${esc(error.message)}</p></div>`}
+   try{
+    const data=await tmdb(`/tv/${encodeURIComponent(id)}/season/${selectedSeason}`);
+    if(request!==seasonRequest||navId!==navigationSequence)return;
+    const episodes=data.episodes||[];
+    episodeSelect.innerHTML=episodes.map(ep=>`<option value="${ep.episode_number}">E${String(ep.episode_number).padStart(2,"0")} · ${esc(ep.name)}</option>`).join("")||'<option value="">No episodes found</option>';
+    selectedEpisode=historyItem?.season===selectedSeason?historyItem.episode||episodes[0]?.episode_number||1:episodes[0]?.episode_number||1;
+    episodeSelect.value=String(selectedEpisode);updateFrame();
+    episodeSelect.addEventListener("change",()=>{selectedEpisode=Number(episodeSelect.value);updateFrame()},{once:true});
+   }catch(error){if(request===seasonRequest&&navId===navigationSequence)episodeSelect.innerHTML='<option value="">Unable to load episodes</option>'}
   };
   if(type==="tv"){
    document.querySelector("#source-season")?.addEventListener("change",event=>loadSeason(event.target.value));
    await loadSeason(selectedSeason);
-  }else await queryStreams();
-  function playSelectedStream(stream){
-   if(!stream)return;
-   if(stream.ytId){
-    const videoId=encodeURIComponent(stream.ytId);
-    player.innerHTML=`<iframe class="nyx-stream-embed" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&mute=0&playsinline=1&rel=0" title="${esc(name)} playback via ${esc(stream.addonName)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-    return;
-   }
-   if(stream.externalUrl&&!stream.url&&!stream.ytId){window.open(stream.externalUrl,"_blank","noopener,noreferrer");return;}
-   if(stream.url){
-    const tracks=stream.subtitles.map((sub,index)=>`<track kind="subtitles" label="${esc(sub.lang||"Subtitle "+(index+1))}" srclang="${esc(sub.lang||"en")}" src="${esc(sub.url)}" ${index===0?"default":""}>`).join("");
-    const parsedSource=new URL(stream.url);
-    const extension=parsedSource.pathname.toLowerCase().split(".").pop();
-    const sourceType=extension==="m3u8"?"application/x-mpegURL":extension==="webm"?"video/webm":extension==="mp4"?"video/mp4":"";
-    player.innerHTML=`<video id="nyx-video-player" class="nyx-native-player" controls playsinline preload="metadata">${tracks}Your browser cannot play this video source.</video>`;
-    const videoElement=player.querySelector("video");
-    const playbackInfo=document.querySelector(".playback-info");
-    playbackInfo?.querySelector("#nyx-enhanced-playback")?.remove();
-    playbackInfo?.querySelector("#nyx-media-service-note")?.remove();
-    const enhancedButton=document.createElement("button");
-    enhancedButton.id="nyx-enhanced-playback";
-    enhancedButton.type="button";
-    enhancedButton.className="button button-secondary nyx-enhanced-playback";
-    enhancedButton.textContent="Try enhanced playback";
-    enhancedButton.hidden=true;
-    const serviceNote=document.createElement("p");
-    serviceNote.id="nyx-media-service-note";
-    serviceNote.className="media-service-note";
-    playbackInfo?.append(enhancedButton,serviceNote);
-    mediaServiceStatus().then(status=>{
-     if(!enhancedButton.isConnected)return;
-     enhancedButton.hidden=!status.ready;
-     serviceNote.textContent=status.ready
-      ?"Use the local FFmpeg companion to convert incompatible audio, or video when required."
-      :"Enhanced playback needs FFmpeg and FFprobe installed on this computer. Standard browser playback remains available.";
-    });
-    enhancedButton.addEventListener("click",async()=>{
-     enhancedButton.disabled=true;
-     enhancedButton.textContent="Inspecting stream…";
-     try{
-      const info=await inspectMedia(stream.url);
-      serviceNote.textContent=`Detected video: ${info.video?.codec||"unknown"} · audio: ${info.audio.map(track=>track.codec).join(", ")||"none"}. Starting compatible playback…`;
-      if(mediaPlayer){
-       mediaPlayer.pause();
-       mediaPlayer.src({src:enhancedMediaUrl(stream.url),type:"video/mp4"});
-       await mediaPlayer.play();
-      }else{
-       videoElement.pause();
-       videoElement.src=enhancedMediaUrl(stream.url);
-       videoElement.load();
-       await videoElement.play();
-      }
-      enhancedButton.textContent="Enhanced playback active";
-     }catch(error){
-      serviceNote.textContent=error.message||"The local media service could not process this stream.";
-      enhancedButton.textContent="Try enhanced playback";
-      enhancedButton.disabled=false;
-     }
-    });
-    let mediaPlayer=null;
-    // Use the browser's native media element for MP4, WebM and extensionless
-    // add-on worker URLs. This matches the simpler playback path that worked
-    // before the Video.js redesign and avoids changing request semantics.
-    if(extension==="m3u8"&&window.videojs){
-     mediaPlayer=window.videojs(videoElement,{controls:true,autoplay:false,preload:"metadata",fluid:true,responsive:true,playsinline:true,playbackRates:[0.5,0.75,1,1.25,1.5,2],html5:{vhs:{overrideNative:false}},controlBar:{playbackRateMenuButton:true,pictureInPictureToggle:true,fullscreenToggle:true,subsCapsButton:true}});
-     mediaPlayer.src({src:stream.url,type:"application/x-mpegURL"});
-    }else{
-     videoElement.src=stream.url;
-     videoElement.load();
-    }
-    let lastProgressSave=0;
-    const readTime=()=>mediaPlayer?mediaPlayer.currentTime():videoElement.currentTime;
-    const readDuration=()=>mediaPlayer?mediaPlayer.duration():videoElement.duration;
-    const seekTo=value=>mediaPlayer?mediaPlayer.currentTime(value):videoElement.currentTime=value;
-    const onMedia=(event,handler)=>mediaPlayer?mediaPlayer.on(event,handler):videoElement.addEventListener(event,handler);
-    onMedia("loadedmetadata",()=>{const saved=readHistory().find(item=>item.id===x.id&&item.media_type===type&&item.season===(type==="tv"?selectedSeason:null)&&item.episode===(type==="tv"?selectedEpisode:null));if(saved&&saved.position>15&&saved.duration&&saved.duration-saved.position>30)seekTo(saved.position)});
-    onMedia("timeupdate",()=>{const now=Date.now();if(now-lastProgressSave<12000)return;lastProgressSave=now;saveProgress(progressItem,{position:readTime(),duration:readDuration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null})});
-    onMedia("ended",()=>saveProgress(progressItem,{position:0,duration:readDuration(),season:type==="tv"?selectedSeason:null,episode:type==="tv"?selectedEpisode:null,completed:true}));
-    onMedia("error",()=>{const error=mediaPlayer?mediaPlayer.error():videoElement.error;notify(error?.message||"The browser could not load this source. Try another stream.")});
-    return;
-   }
-   notify(stream.infoHash?"This add-on returned a torrent source. A compatible streaming server is not connected yet.":"This add-on returned a source format NYX cannot play directly.");
   }
- }catch(e){if(navId===navigationSequence)setPage(errorHTML(e),"Playback",navId)}
+ }catch(error){if(navId===navigationSequence)setPage(errorHTML(error),"Playback",navId)}
 }
 async function loadEpisodes(id,season){const navId=navigationSequence,target=document.querySelector("#episode-list");if(!target)return;target.innerHTML=loading();try{const d=await tmdb(`/tv/${id}/season/${season}`);if(navId!==navigationSequence||!target.isConnected)return;target.innerHTML=`<div class="episode-list"><h3>${esc(d.name||"Episodes")}</h3>${(d.episodes||[]).map(ep=>`<article class="episode-row"><span class="episode-number">${String(ep.episode_number).padStart(2,"0")}</span><div><strong>${esc(ep.name)}</strong><p>${esc(ep.overview||"Episode description unavailable.")}</p></div><span class="episode-runtime">${ep.runtime||"—"} min</span></article>`).join("")}</div>`}catch(e){if(navId===navigationSequence&&target.isConnected)target.innerHTML=errorHTML(e)}}
 function navigate(){navigationSequence++;searchSequence++;clearTimeout(searchTimer);const nextHash=location.hash,parts=nextHash.slice(1).split("/"),route=parts[0]||"home";if(route==="title"&&parts[1]&&parts[2]){if(!currentRouteHash.startsWith("#title/")&&!currentRouteHash.startsWith("#play/"))detailReturnHash=currentRouteHash||"#home";details(parts[1],parts[2])}else if(route==="service"&&parts[1])servicePage(parts[1],decodeURIComponent(parts[2]||"Streaming service"));else if(route==="studio"&&parts[1])studioCollection(decodeURIComponent(parts[2]||"Studio"),parts[1]);else if(route==="play"&&parts[1]&&parts[2])playback(parts[1],parts[2]);else{serviceState=null;(routes[route]||home)()}currentRouteHash=nextHash}
