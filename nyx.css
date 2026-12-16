@@ -370,3 +370,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 
 /* Keep source and episode controls above a full-width responsive player */
 @media(min-width:721px){.playback-page .provider-picker,.playback-page .episode-source-picker:not(.provider-picker){grid-column:1/-1;grid-row:auto}.playback-page .cinema-player{grid-column:1/-1;grid-row:auto}.playback-page .playback-info{grid-row:auto}}
+
+
+/* Profile switcher and episode-level progress */
+.topbar-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+.active-profile-chip{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(var(--accent-rgb),.08);color:var(--text);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.active-profile-chip:hover{border-color:rgba(var(--accent-rgb),.65);background:rgba(var(--accent-rgb),.14)}
+@media(max-width:560px){.topbar-actions{gap:7px}.active-profile-chip{max-width:112px;padding:7px 9px;font-size:10px}.settings-link{font-size:11px}}
