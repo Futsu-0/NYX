@@ -730,29 +730,26 @@ body.has-back .topbar>:first-child{visibility:hidden}
 .account-page .account-panel{padding:28px;border-radius:18px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);animation:fade-in .3s}
 
 
-/* NYX player toolbar — translucent glass, softly fading into the video */
+/* Player toolbar: light translucent surface with the original soft lower fade */
 .player-bar{
-  position:fixed!important;
-  isolation:isolate;
-  background:linear-gradient(180deg,rgba(12,14,20,.76) 0%,rgba(12,14,20,.48) 100%)!important;
-  -webkit-backdrop-filter:blur(16px) saturate(135%);
-  backdrop-filter:blur(16px) saturate(135%);
-  border-bottom:1px solid rgba(255,255,255,.075);
-  box-shadow:0 8px 26px rgba(0,0,0,.12);
+  background:linear-gradient(180deg,rgba(12,14,20,.34) 0%,rgba(12,14,20,.18) 72%,rgba(12,14,20,0) 100%)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border:0!important;
+  box-shadow:none!important;
 }
 .player-bar::after{
-  z-index:-1;
-  height:34px!important;
-  background:linear-gradient(180deg,rgba(12,14,20,.48),rgba(12,14,20,.2) 42%,transparent)!important;
+  z-index:auto!important;
+  height:28px!important;
+  background:linear-gradient(180deg,rgba(12,14,20,.12),rgba(12,14,20,0))!important;
 }
 .playback-page .player-bar>*{
-  background:rgba(255,255,255,.075)!important;
-  border-color:rgba(255,255,255,.14)!important;
-  -webkit-backdrop-filter:blur(8px);
-  backdrop-filter:blur(8px);
+  background:rgba(255,255,255,.09)!important;
+  border-color:rgba(255,255,255,.19)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.12);
 }
 .playback-page .player-bar>*:hover,
 .playback-page .player-bar>*:focus-visible{
-  background:rgba(255,255,255,.14)!important;
-  border-color:rgba(255,255,255,.24)!important;
+  background:rgba(255,255,255,.16)!important;
+  border-color:rgba(255,255,255,.3)!important;
 }
