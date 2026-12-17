@@ -282,7 +282,7 @@ const backButton=Object.assign(document.createElement("button"),{type:"button",c
 document.body.append(backButton);
 const placeBack=()=>{const page=location.hash.slice(1).split("/")[0]||"home",show=page!=="home"&&page!=="play";backButton.hidden=!show;document.body.classList.toggle("has-back",show)};
 window.addEventListener("hashchange",()=>{const next=location.hash||"#home";if(trail[trail.length-2]===next)trail.pop();else trail.push(next);placeBack()});
-backButton.addEventListener("click",()=>{location.hash=trail[trail.length-2]||"#home"});
+backButton.addEventListener("click",()=>{const page=location.hash.slice(1).split("/")[0]||"home";location.hash=page==="title"?(detailReturnHash||"#home"):(trail[trail.length-2]||"#home")});
 placeBack();
 // Fade a row's edge only when there is more to scroll that way.
 const edges=row=>{const wrap=row.parentElement;wrap.classList.toggle("can-left",row.scrollLeft>4);wrap.classList.toggle("can-right",row.scrollLeft+row.clientWidth<row.scrollWidth-4)};
