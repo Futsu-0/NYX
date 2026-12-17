@@ -670,9 +670,9 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 .settings-shell .settings-panel{background:linear-gradient(180deg,#ffffff0b,#ffffff03)!important}
 .season-pick select{appearance:none;padding-right:44px;cursor:pointer;background:#ffffff0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 18px center}
 .season-pick option{background:#121316}
-/* player bar fades into the video */
-.player-bar{background:#000!important}
-.player-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;background:linear-gradient(#000,transparent);pointer-events:none}
+/* player bar: transparent surface with a longer fade over the video */
+.player-bar{background:transparent!important}
+.player-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:96px;background:linear-gradient(180deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.24) 68%,transparent 100%);pointer-events:none;z-index:0}
 .playback-page>.episode-source-picker,.player-panel .provider-picker{display:none!important}
 .player-panel{width:250px!important;padding:8px!important;border-radius:18px!important;background:#111216f2!important;backdrop-filter:blur(18px);box-shadow:0 20px 60px #000a}
 .server-title{margin:8px 12px 10px;font-size:12px;font-weight:700;color:#8d929b}
@@ -730,18 +730,18 @@ body.has-back .topbar>:first-child{visibility:hidden}
 .account-page .account-panel{padding:28px;border-radius:18px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);animation:fade-in .3s}
 
 
-/* Player toolbar: light translucent surface with the original soft lower fade */
+/* Player toolbar: transparent; the lower-edge gradient blends into the video */
 .player-bar{
-  background:linear-gradient(180deg,rgba(12,14,20,.34) 0%,rgba(12,14,20,.18) 72%,rgba(12,14,20,0) 100%)!important;
+  background:transparent!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
   border:0!important;
   box-shadow:none!important;
 }
 .player-bar::after{
-  z-index:auto!important;
-  height:28px!important;
-  background:linear-gradient(180deg,rgba(12,14,20,.12),rgba(12,14,20,0))!important;
+  z-index:0!important;
+  height:96px!important;
+  background:linear-gradient(180deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.24) 68%,transparent 100%)!important;
 }
 .playback-page .player-bar>*{
   background:rgba(255,255,255,.09)!important;
