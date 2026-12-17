@@ -633,10 +633,11 @@ body:has(.playback-page) .topbar{display:none!important}
 #app .playback-page{width:100vw!important;height:100vh!important;height:100dvh!important}
 
 /* player bar sits above the video, so it never covers the provider's title */
-.playback-page>.cinema-player{top:56px!important;height:calc(100% - 56px)!important}
-.player-bar{top:0;left:0;right:0;height:56px;box-sizing:border-box;align-items:center;padding:0 14px;opacity:1;background:#08080a}
-.playback-page .player-bar>*{padding:8px 16px}
-.player-panel{top:62px}
+.playback-page>.cinema-player{top:88px!important;height:calc(100% - 88px)!important}
+.player-bar{position:absolute!important;top:0!important;left:0!important;right:0!important;height:88px!important;box-sizing:border-box;display:flex;align-items:flex-start!important;padding:8px 14px!important;gap:10px;opacity:1!important;background:linear-gradient(180deg,#08080a 0%,rgba(8,8,10,.94) 24%,rgba(8,8,10,.68) 52%,rgba(8,8,10,.24) 78%,transparent 100%)!important;border:0!important;box-shadow:none!important}
+.player-bar::after{content:none!important;display:none!important}
+.playback-page .player-bar>*{position:relative;z-index:1;padding:8px 16px}
+.player-panel{top:94px}
 /* episodes */
 .season-pick{display:inline-flex;align-items:center;gap:12px;margin-bottom:20px;font-weight:700}
 .season-pick select{padding:11px 18px;border-radius:30px;border:1px solid #ffffff1f;background:#121316;color:#fff;font:600 14px "DM Sans",sans-serif}
