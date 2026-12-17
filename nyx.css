@@ -729,28 +729,3 @@ body.has-back .topbar>:first-child{visibility:hidden}
 .about-panel details p{color:#aeb2ba;line-height:1.7}.about-panel #clear-list{margin-top:20px}
 .account-page{max-width:640px;margin:0 auto;padding:40px 20px}.account-page h1{text-align:center}
 .account-page .account-panel{padding:28px;border-radius:18px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);animation:fade-in .3s}
-
-
-/* Player toolbar: transparent; the lower-edge gradient blends into the video */
-.player-bar{
-  background:transparent!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-  border:0!important;
-  box-shadow:none!important;
-}
-.player-bar::after{
-  z-index:0!important;
-  height:96px!important;
-  background:linear-gradient(180deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.24) 68%,transparent 100%)!important;
-}
-.playback-page .player-bar>*{
-  background:rgba(255,255,255,.09)!important;
-  border-color:rgba(255,255,255,.19)!important;
-  box-shadow:0 2px 12px rgba(0,0,0,.12);
-}
-.playback-page .player-bar>*:hover,
-.playback-page .player-bar>*:focus-visible{
-  background:rgba(255,255,255,.16)!important;
-  border-color:rgba(255,255,255,.3)!important;
-}
