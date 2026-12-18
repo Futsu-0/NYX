@@ -1282,3 +1282,41 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
  .detail-page .detail-actions{justify-content:space-between!important;flex-wrap:wrap!important}
  .detail-page .detail-server-menu{margin-left:auto!important}
 }
+
+
+/* Keep the Player selector directly beside Watch Trailer. */
+.detail-page .detail-actions{
+ justify-content:flex-start!important;flex-wrap:wrap!important;gap:12px!important;
+}
+.detail-page .detail-server-menu{margin-left:0!important;gap:8px!important}
+.detail-page .detail-server-info{
+ position:relative!important;display:inline-grid!important;place-items:center!important;
+ width:24px!important;height:24px!important;padding:0!important;
+ border:1px solid rgba(255,255,255,.2)!important;border-radius:50%!important;
+ background:rgba(255,255,255,.035)!important;color:#aeb2bd!important;
+ font:600 12px Georgia,serif!important;cursor:help!important;
+ box-shadow:none!important;text-shadow:none!important;
+ transition:color .16s ease,border-color .16s ease,background .16s ease!important;
+}
+.detail-page .detail-server-info:hover,
+.detail-page .detail-server-info:focus-visible,
+.detail-page .detail-server-info[aria-expanded="true"]{
+ color:#fff!important;border-color:rgba(255,255,255,.42)!important;background:rgba(255,255,255,.09)!important;outline:none!important;
+}
+.detail-page .detail-server-tooltip{
+ position:absolute!important;right:0!important;top:calc(100% + 10px)!important;z-index:80!important;
+ width:248px!important;padding:11px 13px!important;border:1px solid rgba(255,255,255,.12)!important;
+ border-radius:9px!important;background:rgba(18,19,25,.98)!important;color:#d9dbe3!important;
+ font:500 11px/1.55 "DM Sans",sans-serif!important;letter-spacing:0!important;text-align:left!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.42)!important;pointer-events:none!important;
+ opacity:0!important;visibility:hidden!important;transform:translateY(-3px)!important;
+ transition:opacity .15s ease,transform .15s ease,visibility .15s ease!important;
+}
+.detail-page .detail-server-info:hover .detail-server-tooltip,
+.detail-page .detail-server-info:focus-visible .detail-server-tooltip,
+.detail-page .detail-server-info[aria-expanded="true"] .detail-server-tooltip{
+ opacity:1!important;visibility:visible!important;transform:translateY(0)!important;
+}
+@media(max-width:560px){
+ .detail-page .detail-server-tooltip{right:-4px!important;width:min(248px,calc(100vw - 48px))!important}
+}
