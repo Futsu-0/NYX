@@ -47,10 +47,12 @@ function enhanceDetail(){
  section?.remove();
 }
 // Full-screen player: everything except the video lives in a panel that can be opened on top of it.
+const BACK_ICON='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 function enhancePlayer(){
  const page=document.querySelector(".playback-page");
  if(!page)return;
- const back=page.querySelector(".playback-back");back.textContent="← Back";
+ const back=page.querySelector(".playback-back");back.innerHTML=BACK_ICON+"<span>Back</span>";
+ back.addEventListener("click",event=>{event.preventDefault();location.replace(back.getAttribute("href"))});
  const panel=Object.assign(document.createElement("div"),{className:"player-panel",hidden:true});
  const select=page.querySelector("#playback-provider");
  const list=document.createElement("div");list.className="server-list";
@@ -281,8 +283,10 @@ const trail=[location.hash||"#home"];
 const backButton=Object.assign(document.createElement("button"),{type:"button",className:"back-button",innerHTML:'<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span>'});
 document.body.append(backButton);
 const placeBack=()=>{const page=location.hash.slice(1).split("/")[0]||"home",show=page!=="home"&&page!=="play";backButton.hidden=!show;document.body.classList.toggle("has-back",show)};
-window.addEventListener("hashchange",()=>{const next=location.hash||"#home";if(trail[trail.length-2]===next)trail.pop();else trail.push(next);placeBack()});
-backButton.addEventListener("click",()=>{location.hash=trail[trail.length-2]||"#home"});
+window.addEventListener("hashchange",()=>{const next=location.hash||"#home";// The player is never kept as a step to go back to, so Back cannot loop into it.
+ if(trail[trail.length-1]?.startsWith("#play/"))trail.pop();
+ const seen=trail.indexOf(next);if(seen>=0)trail.length=seen+1;else trail.push(next);placeBack()});
+backButton.addEventListener("click",()=>{location.replace(trail[trail.length-2]||"#home")});
 placeBack();
 // Fade a row's edge only when there is more to scroll that way.
 const edges=row=>{const wrap=row.parentElement;wrap.classList.toggle("can-left",row.scrollLeft>4);wrap.classList.toggle("can-right",row.scrollLeft+row.clientWidth<row.scrollWidth-4)};

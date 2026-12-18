@@ -728,3 +728,12 @@ body.has-back .topbar>:first-child{visibility:hidden}
 .about-panel details p{color:#aeb2ba;line-height:1.7}.about-panel #clear-list{margin-top:20px}
 .account-page{max-width:640px;margin:0 auto;padding:40px 20px}.account-page h1{text-align:center}
 .account-page .account-panel{padding:28px;border-radius:18px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);animation:fade-in .3s}
+
+/* player: the video fills the screen and the buttons float over it */
+.playback-page>.cinema-player{top:0!important;height:100%!important}
+.playback-page>.player-bar{top:12px;left:50%;right:auto;transform:translateX(-50%);width:max-content;height:auto;padding:0!important;background:transparent!important;opacity:.75}
+.playback-page>.player-bar:hover,.playback-page>.player-bar:focus-within{opacity:1}
+.player-bar::after{display:none}
+.playback-page .player-bar>*{height:42px;background:#0006!important;backdrop-filter:blur(14px);border:1px solid #ffffff26!important}
+.playback-page .player-bar>.playback-back:hover,.playback-page .player-bar>.player-chip:hover{border-color:var(--accent)!important;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 40%,transparent)}
+.playback-page>.player-panel{left:50%;transform:translateX(-50%);top:64px}
