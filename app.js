@@ -183,16 +183,15 @@ async function playback(type,id){
   const [linkSeason,linkEpisode]=location.hash.split("/").slice(3).map(Number);
   let selectedSeason=linkSeason||historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=linkEpisode||(linkSeason?1:historyItem?.episode)||1,seasonRequest=0;
   const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const providerNames={zxcstream:"ZXCStream",vidqueen:"VidQueen",vidy:"Vidy",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
+  const providerNames={ovidads:"0VidAds",vidqueen:"VidQueen",vidy:"Vidy",vidnest:"VidNest",viduki:"Viduki · API 1"};
   let selectedProvider=Object.keys(providerNames)[0];
   const providerUrl=()=>{
    const movie=type==="movie",baseId=encodeURIComponent(id),ep=episodePath();
    switch(selectedProvider){
-    case "zxcstream":return "https://zxcstream.cc/player/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
-     case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
+    case "ovidads":return "https://0vidads.top/embed/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
+    case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
     case "vidy":return "https://vidy.st/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true";
     case "vidnest":return "https://vidnest.fun/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
-    case "vidstuck":return "https://vidstuck.cc/embed/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
     default:return movie?"https://vidqueen.st/embed/movie/"+baseId+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+baseId+ep+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
    }
   };
@@ -202,7 +201,7 @@ async function playback(type,id){
   if(type==="tv"){
    html+='<section class="episode-source-picker"><div><span class="eyebrow">EPISODE</span><h2>Choose an episode</h2></div><label>Season<select id="source-season">'+seasons.map(season=>'<option value="'+season.season_number+'" '+(Number(selectedSeason)===season.season_number?"selected":"")+'>'+esc(season.name||"Season "+season.season_number)+'</option>').join("")+'</select></label><label>Episode<select id="source-episode"><option value="">Loading episodes…</option></select></label></section>';
   }
-  html+='<section class="cinema-player vidqueen-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="load-line"></span><small class="load-text">Loading</small><p>Preparing player…</p></div></section>';
+  html+='<section class="cinema-player ovidads-player" id="cinema-player" style="'+(backdrop?'--player-backdrop:url(\''+backdrop+'\')':'')+'"><div class="player-provider-placeholder"><span class="load-line"></span><small class="load-text">Loading</small><p>Preparing player…</p></div></section>';
   html+='<section class="playback-info"><div><span class="eyebrow">PLAYBACK</span><h2 id="playback-provider-name">'+esc(providerNames[selectedProvider])+'</h2><p>Playback is supplied by the selected third-party embed provider. NYX saves the title and episode you select so you can continue later; exact timestamps depend on provider support.</p></div><button class="button button-secondary" id="mark-episode-watched">Mark watched</button><a class="button button-secondary" href="#title/'+type+'/'+encodeURIComponent(id)+'">Title details</a></section></main>';
   setPage(html,"Now playing · "+name,navId);
   const playerHost=document.querySelector("#cinema-player");
