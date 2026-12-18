@@ -17,7 +17,8 @@ function applyPrefs(){applyTheme();document.documentElement.dataset.accent=confi
 applyPrefs();
 window.addEventListener("nyx:cloud-data-restored",()=>{config.accent=localStorage.getItem("nyx.accent")||"violet";config.density=localStorage.getItem("nyx.density")||"comfortable";config.motion=localStorage.getItem("nyx.motion")!=="off";applyPrefs()});
 function notify(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("visible"),2200)}
-function setPage(html,title,navId=navigationSequence){if(navId!==navigationSequence)return;clearInterval(heroTimer);root.innerHTML=html;document.title=title+" — NYX";document.querySelectorAll("[data-route]").forEach(a=>{const on=a.dataset.route===(location.hash.slice(1).split("/")[0]||"home");a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});enhanceDetail();enhancePlayer();driftCast();window.scrollTo({top:0,behavior:"auto"})}
+function setPage(html,title,navId=navigationSequence){if(navId!==navigationSequence)return;clearInterval(heroTimer);root.innerHTML=html;document.title=title+" — NYX";document.querySelectorAll("[data-route]").forEach(a=>{const on=a.dataset.route===(location.hash.slice(1).split("/")[0]||"home");a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});updateShelfEdges(root);enhanceDetail();enhancePlayer();driftCast();window.scrollTo({top:0,behavior:"auto"})}
+function updateShelfEdges(scope=document){scope.querySelectorAll(".media-row-wrap").forEach(wrap=>{const row=wrap.querySelector(".media-row");if(!row)return;const update=()=>{const max=Math.max(0,row.scrollWidth-row.clientWidth);wrap.classList.toggle("can-left",row.scrollLeft>2);wrap.classList.toggle("can-right",max-row.scrollLeft>2)};update();row.addEventListener("scroll",update,{passive:true});if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(update);observer.observe(row);observer.observe(wrap)}})}
 function loading(){return '<div class="loading-stage" role="status" aria-label="Loading"><span class="load-line"></span><small class="load-text">Loading</small></div>'}
 function errorHTML(e){return `<div class="state-panel error-panel"><h2>Couldn’t load that</h2><p>${esc(e.message)}</p><button class="button button-secondary" onclick="location.reload()">Try again</button></div>`}
 function setup(){return `<section class="setup-panel"><span class="eyebrow">ONE-TIME SETUP</span><h2>Connect NYX to TMDB</h2><p>Copy config.example.js to config.js and add your TMDB API key.</p><p class="notice">Browser-side keys are visible to visitors. Use a server-side proxy for public deployment.</p></section>`}
@@ -178,12 +179,13 @@ async function playback(type,id){
   const [linkSeason,linkEpisode]=location.hash.split("/").slice(3).map(Number);
   let selectedSeason=linkSeason||historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=linkEpisode||(linkSeason?1:historyItem?.episode)||1,seasonRequest=0;
   const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const providerNames={vidqueen:"VidQueen",vidy:"Vidy",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
+  const providerNames={zxcstream:"ZXCStream",vidqueen:"VidQueen",vidy:"Vidy",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
   let selectedProvider=Object.keys(providerNames)[0];
   const providerUrl=()=>{
    const movie=type==="movie",baseId=encodeURIComponent(id),ep=episodePath();
    switch(selectedProvider){
-    case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
+    case "zxcstream":return "https://zxcstream.cc/player/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
+     case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
     case "vidy":return "https://vidy.st/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true";
     case "vidnest":return "https://vidnest.fun/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
     case "vidstuck":return "https://vidstuck.cc/embed/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
