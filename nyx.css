@@ -716,16 +716,6 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 
 /* ===== Layout repairs: shelves, settings, account and player ===== */
 
-/* Shelves stay clean: no decorative edge masks/fades at either end. */
-.media-row-wrap::before,
-.media-row-wrap::after,
-.media-row-wrap.can-left::before,
-.media-row-wrap.can-right::after{
-  content:none!important;
-  display:none!important;
-  opacity:0!important;
-}
-
 /* Settings: one predictable column for the selected section. */
 .settings-shell{
   display:grid!important;
