@@ -1401,3 +1401,28 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
 /* Squircle treatment for the always-visible Continue Watching details control. */
 .continue-card .continue-details-button{border-radius:8px!important}
 @media(max-width:560px){.continue-card .continue-details-button{border-radius:7px!important}}
+
+
+/* NYX profile identity and avatar collection */
+.topbar-menu summary{padding:5px!important;width:48px!important;height:48px!important;justify-content:center!important;border-radius:50%!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.13)!important}
+.topbar-menu summary:hover,.topbar-menu[open] summary{background:rgba(255,255,255,.11)!important;border-color:rgba(255,255,255,.25)!important}
+.topbar-avatar{position:relative;display:grid;place-items:center;width:38px;height:38px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#6e63bc,#2c8b9b);box-shadow:0 2px 12px rgba(0,0,0,.28);color:#fff}
+.topbar-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.topbar-avatar-fallback{font-size:18px;line-height:1}
+.account-profile-avatar{position:relative;display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#6e63bc,#2c8b9b);font-size:25px}
+.account-profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.account-page .avatar-picker{display:grid;gap:22px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
+.avatar-picker-heading h2{margin:6px 0 7px;font-size:clamp(20px,3vw,25px)}
+.avatar-picker-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.65;max-width:620px}
+.avatar-group{display:grid;gap:12px}
+.avatar-group h3{margin:0;color:#dfe1eb;font-size:12px;font-weight:700;letter-spacing:.5px}
+.avatar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:13px}
+.avatar-option{display:grid;justify-items:center;gap:8px;min-width:0;padding:8px 5px 9px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text);cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.avatar-option:hover{background:rgba(255,255,255,.045);transform:translateY(-2px)}
+.avatar-option.is-selected{border-color:rgba(var(--accent-rgb),.78);background:rgba(var(--accent-rgb),.10);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.14)}
+.avatar-art{position:relative;display:grid;place-items:center;width:64px;height:64px;overflow:hidden;border-radius:50%;background:var(--avatar-bg);box-shadow:0 4px 15px rgba(0,0,0,.22)}
+.avatar-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avatar-fallback{font-size:25px;line-height:1}
+.avatar-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:650;color:#d6d8e1}
+.avatar-option.is-selected .avatar-name{color:#fff}
+@media(max-width:560px){.topbar-menu summary{width:44px!important;height:44px!important}.topbar-avatar{width:34px;height:34px}.avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.avatar-art{width:58px;height:58px}}
