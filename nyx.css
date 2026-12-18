@@ -1257,3 +1257,28 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
 .detail-page .detail-server-option .server-check{color:var(--accent)!important;font-weight:800!important}
 @media(max-width:760px){.detail-page .detail-actions{align-items:center!important;flex-direction:row!important;gap:10px!important}.detail-page .detail-primary-actions{gap:8px!important}.detail-page .detail-server-dropdown{right:0!important;left:auto!important}}
 @media(max-width:460px){.detail-page .detail-server-trigger{height:40px!important;min-width:100px!important;padding:0 12px!important}.detail-page .detail-actions{gap:8px!important}}
+
+
+/* Keep Play, List and Trailer together; anchor the Player selector at the far edge. */
+.detail-page .detail-actions{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:16px!important;width:100%!important;flex-wrap:nowrap!important;
+}
+.detail-page .detail-primary-actions{
+ display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;
+}
+.detail-page .detail-server-menu{margin-left:auto!important;flex:0 0 auto!important}
+.detail-page .detail-server-trigger{gap:10px!important}
+.detail-page .detail-server-chevron{
+ display:inline-block!important;width:7px!important;height:7px!important;
+ border-right:1.5px solid currentColor!important;border-bottom:1.5px solid currentColor!important;
+ transform:translateY(-2px) rotate(45deg)!important;transition:transform .16s ease!important;
+ font-size:0!important;line-height:0!important;
+}
+.detail-page .detail-server-trigger[aria-expanded="true"] .detail-server-chevron{
+ transform:translateY(2px) rotate(225deg)!important;
+}
+@media(max-width:760px){
+ .detail-page .detail-actions{justify-content:space-between!important;flex-wrap:wrap!important}
+ .detail-page .detail-server-menu{margin-left:auto!important}
+}
