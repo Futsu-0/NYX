@@ -1015,8 +1015,8 @@ body:not(:has(.discovery-home)) #app{
   }
 }
 
-/* Both shelf edges get a soft glass blur only when there is more to reveal.
-   The left edge is completely clear at the initial scroll position. */
+/* Lightweight edge fades: blend posters into the page without blur filters.
+   The left fade appears only after the row has actually been scrolled. */
 .media-row-wrap{
   position:relative!important;
   isolation:isolate!important;
@@ -1030,29 +1030,21 @@ body:not(:has(.discovery-home)) #app{
   z-index:4!important;
   top:0!important;
   bottom:10px!important;
-  width:48px!important;
+  width:52px!important;
   opacity:0!important;
   pointer-events:none!important;
-  -webkit-backdrop-filter:blur(5px)!important;
-  backdrop-filter:blur(5px)!important;
-  transition:opacity .2s ease!important;
+  transition:opacity .18s ease!important;
 }
 .media-row-wrap::before{
   left:0!important;
   right:auto!important;
-  background:linear-gradient(90deg,
-    color-mix(in srgb,var(--bg,#08090e) 82%,transparent) 0%,
-    color-mix(in srgb,var(--bg,#08090e) 38%,transparent) 38%,
-    transparent 100%)!important;
+  background:linear-gradient(90deg,var(--bg,#08090e) 0%,color-mix(in srgb,var(--bg,#08090e) 48%,transparent) 42%,transparent 100%)!important;
 }
 .media-row-wrap::after{
   right:0!important;
   left:auto!important;
-  background:linear-gradient(270deg,
-    color-mix(in srgb,var(--bg,#08090e) 82%,transparent) 0%,
-    color-mix(in srgb,var(--bg,#08090e) 38%,transparent) 38%,
-    transparent 100%)!important;
+  background:linear-gradient(270deg,var(--bg,#08090e) 0%,color-mix(in srgb,var(--bg,#08090e) 48%,transparent) 42%,transparent 100%)!important;
 }
-.media-row-wrap.can-left::before{opacity:.92!important}
-.media-row-wrap.can-right::after{opacity:.92!important}
+.media-row-wrap.can-left::before{opacity:.9!important}
+.media-row-wrap.can-right::after{opacity:.9!important}
 .media-row-wrap .media-row{position:relative!important;z-index:1!important}
