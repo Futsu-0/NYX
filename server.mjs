@@ -38,7 +38,7 @@ const server = http.createServer(async (req, res) => {
       let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>12000)break;}
       if(raw.length>12000)return send(res,413,{valid:false,message:"Request is too large."});
       const body=JSON.parse(raw||"{}"),token=String(body.token||"").trim(),phpSession=String(body.phpSession||"").trim();
-      if(!token||token.length>8192||/\\s/.test(token)||phpSession.length>8192||/\\s/.test(phpSession))return send(res,400,{valid:false,message:"Enter valid FEB cookie values."});
+      if(!token||token.length>8192||/\s/.test(token)||phpSession.length>8192||/\s/.test(phpSession))return send(res,400,{valid:false,message:"Enter valid FEB cookie values."});
       const cookies=["ui="+token,...(phpSession?["PHPSESSID="+phpSession]:[])].join("; ");
       const upstream=await fetch("https://www.febbox.com/console/user_cards",{method:"GET",headers:{accept:"application/json","cookie":cookies,"referer":"https://www.febbox.com/console"},signal:AbortSignal.timeout(12000)});
       const data=await upstream.json().catch(()=>null);
