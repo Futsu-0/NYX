@@ -122,7 +122,8 @@ async function home(){
 
 function historyPage(){
  const items=readHistory().sort((a,b)=>b.updatedAt-a.updatedAt);
- setPage('<section class="page-heading"><span class="eyebrow">YOUR RECENT ACTIVITY</span><h1>Watch History<span>.</span></h1><p>Pick up a title again or revisit something you watched before.</p></section><section class="content-section"><div class="media-row">'+items.map(item=>'<a class="media-card" href="#play/'+item.media_type+'/'+item.id+'"><span class="poster-wrap">'+(item.poster_path?'<img loading="lazy" src="'+posterUrl(item.poster_path)+'" alt="">':'<span class="poster-fallback">NYX</span>')+'<span class="continue-play">▶</span></span><span class="card-title">'+esc(item.title)+'</span><span class="card-meta">'+(item.media_type==="tv"&&item.season?'S'+item.season+' · E'+item.episode+' · ':'')+(item.completed?'Completed':'In progress')+'</span></a>').join("")+'</div></section>',"Watch History");
+ const cards=items.map(item=>'<a class="media-card history-card" href="#play/'+item.media_type+'/'+item.id+'"><span class="poster-wrap">'+(item.poster_path?'<img loading="lazy" decoding="async" src="'+posterUrl(item.poster_path)+'" alt="">':'<span class="poster-fallback">NYX</span>')+'<span class="continue-play">▶</span></span><span class="card-title">'+esc(item.title)+'</span><span class="card-meta">'+(item.media_type==="tv"&&item.season?'S'+item.season+' · E'+item.episode+' · ':'')+(item.completed?'Completed':'In progress')+'</span></a>').join("");
+ setPage('<section class="page-heading"><span class="eyebrow">YOUR RECENT ACTIVITY</span><h1>Watch History<span>.</span></h1><p>Pick up a title again or revisit something you watched before.</p></section>'+(items.length?'<div class="results-grid history-grid">'+cards+'</div>':'<div class="state-panel"><h2>Your history is clear.</h2><p>Titles you start watching will appear here, ready to continue.</p><a class="button" href="#home">Back to Discover</a></div>'),"Watch History");
 }
 
 
