@@ -20,9 +20,9 @@ function notify(s){toast.textContent=s;toast.classList.add("visible");clearTimeo
 window.addEventListener("nyx:toast",event=>{if(event.detail)notify(event.detail)});
 function updateTopbarAvatar(){
  const host=document.querySelector("#topbar-avatar");if(!host)return;
- const avatar=AVATARS.find(item=>item.id===readAvatar())||AVATARS[0];
- host.innerHTML='<span class="topbar-avatar-fallback">'+avatar.emoji+'</span><img src="'+avatarImage(avatar.id)+'" alt="" loading="eager">';
- const img=host.querySelector("img");img.addEventListener("error",()=>img.remove(),{once:true});
+ const selected=readAvatar(),avatar=AVATARS.find(item=>item.id===selected)||AVATARS[0],src=avatarImage(selected);
+ host.innerHTML='<span class="topbar-avatar-fallback">'+(selected==="custom"?"✦":avatar.emoji)+'</span>';
+ if(src){const img=document.createElement("img");img.alt="";img.loading="eager";img.src=src;img.addEventListener("error",()=>img.remove(),{once:true});host.append(img)}
 }
 updateTopbarAvatar();
 window.addEventListener("nyx:local-data-changed",updateTopbarAvatar);
