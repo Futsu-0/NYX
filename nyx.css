@@ -1117,3 +1117,25 @@ body:has(#app .detail-page) .aether-topbar{
  .detail-page .detail-actions .play-title-button,
  .detail-page .detail-actions .save-title-button{min-height:45px;padding:0 17px!important}
 }
+
+
+/* Continue Watching: match the reference layout — poster is the direct resume link,
+   while the quiet ellipsis sits beside the media/year metadata below it. */
+.continue-card .continue-poster-link{display:block;position:relative;overflow:hidden}
+.continue-card .continue-poster-link>img{display:block;width:100%;height:100%;object-fit:cover}
+.continue-card .continue-poster-link .watch-bar{position:absolute;left:0;right:0;bottom:0;z-index:2}
+.continue-card .continue-card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;margin-top:3px}
+.continue-card .continue-card-meta .card-meta{min-width:0;margin:0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-card .continue-details-button{position:static;flex:0 0 25px;width:25px;height:24px;display:grid;place-items:center;border:0;border-radius:5px;background:transparent;color:#9da3ad;font-size:22px;line-height:1;text-decoration:none;opacity:.72;transform:none;transition:color .16s ease,background .16s ease}
+.continue-card .continue-details-button:hover,.continue-card .continue-details-button:focus-visible{opacity:1;color:#fff;background:rgba(255,255,255,.09);outline:none}
+.continue-card:hover .continue-details-button,.continue-card:focus-within .continue-details-button{opacity:1;transform:none}
+.continue-card .card-title{display:block;margin-top:10px}
+
+/* Detail actions: clean, restrained controls without neon/glow effects. */
+.detail-page .detail-actions .play-title-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px!important;border:1px solid transparent!important;border-radius:9px!important;background:var(--accent)!important;color:#111!important;font-size:14px!important;font-weight:750;box-shadow:none!important;text-shadow:none!important}
+.detail-page .detail-actions .play-title-button:hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:none!important}
+.detail-page .detail-actions .save-title-button,.detail-page .detail-actions .button-secondary{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+.detail-page .detail-actions .save-title-button:hover,.detail-page .detail-actions .button-secondary:hover{box-shadow:none!important;filter:none!important}
+.detail-page .detail-actions .save-title-button::before,.detail-page .detail-actions .button-secondary::before{content:none!important;display:none!important}
+.detail-page .cast-grid{overflow:visible!important;scroll-behavior:auto!important;animation:none!important;transform:none!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+.detail-page .cast-grid::-webkit-scrollbar{display:none!important}
