@@ -36,3 +36,11 @@ export function clearHistory(){localStorage.setItem(HISTORY_KEY,"[]");emit()}
 export function clearWatchlist(){localStorage.setItem(KEY,"[]");emit()}
 export function readAvatar(){return localStorage.getItem(AVATAR_KEY)||"avatar-01"}
 export function setAvatar(value){if(!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit()}
+
+export function updateHistoryYear(id,mediaType,year){
+ if(!id||!["movie","tv"].includes(mediaType)||!/^\d{4}$/.test(String(year)))return;
+ const history=readHistory();
+ let changed=false;
+ const next=history.map(item=>{if(item.id===id&&item.media_type===mediaType&&item.year!==year){changed=true;return{...item,year}}return item});
+ if(changed)localStorage.setItem(HISTORY_KEY,JSON.stringify(next));
+}
