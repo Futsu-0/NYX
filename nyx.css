@@ -912,5 +912,157 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 .media-row-wrap.can-left::before{opacity:.94!important}
 .media-row-wrap.can-right::after{opacity:.94!important}
 
-/* Inner pages use the single floating Back control, not the homepage header. */
-body:not(:has(.discovery-home)) .topbar{display:none!important}
+/* Inner pages hide the header visually but preserve its 74px layout space.
+   This keeps page content aligned while the floating Back control replaces the menu. */
+body:not(:has(.discovery-home)) .topbar{
+  visibility:hidden!important;
+  pointer-events:none!important;
+  display:flex!important;
+}
+
+
+/* ===== Stable inner-page layout and restrained shelf-edge blur ===== */
+
+/* Keep the same content starting line on every route, even when the header is hidden. */
+body:not(:has(.discovery-home)):not(:has(.playback-page)) .topbar{
+  height:74px!important;
+  min-height:74px!important;
+}
+body:not(:has(.discovery-home)) #app{
+  min-height:calc(100vh - 74px);
+}
+
+/* Settings navigation and content stay on a fixed, calm grid when tabs change. */
+.settings-shell{
+  width:min(1240px,100%)!important;
+  max-width:1240px!important;
+  margin:0 auto!important;
+  padding:34px clamp(18px,4vw,42px) 84px!important;
+  display:grid!important;
+  grid-template-columns:220px minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:clamp(24px,4vw,48px)!important;
+  box-sizing:border-box!important;
+}
+.settings-nav{
+  position:sticky!important;
+  top:28px!important;
+  align-self:start!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  min-width:0!important;
+}
+.settings-nav button{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:13px!important;
+  width:100%!important;
+  min-height:46px!important;
+  height:46px!important;
+  box-sizing:border-box!important;
+  padding:0 14px!important;
+  margin:0!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  letter-spacing:normal!important;
+  transform:none!important;
+  transition:background-color .16s ease,color .16s ease!important;
+}
+.settings-nav button i{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  height:20px!important;
+  margin:0!important;
+}
+.settings-main,.settings-layout{min-width:0!important;width:100%!important}
+.settings-shell .settings-layout{
+  display:block!important;
+  margin:0!important;
+  padding:0!important;
+}
+.settings-shell .settings-panel{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+}
+.settings-shell .settings-panel[hidden]{display:none!important}
+.settings-shell .settings-panel:not([hidden]){display:block!important}
+.settings-shell .settings-panel h2,
+.settings-shell .settings-panel p,
+.settings-shell .settings-panel .soon-row,
+.settings-shell .settings-panel .theme-grid,
+.settings-shell .settings-panel .choice-row{
+  transform:none!important;
+  animation:none!important;
+}
+@media(max-width:760px){
+  .settings-shell{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:18px!important;
+    padding:24px 16px 64px!important;
+  }
+  .settings-nav{
+    position:static!important;
+    flex-direction:row!important;
+    gap:6px!important;
+    width:100%!important;
+    overflow-x:auto!important;
+    padding:0 0 8px!important;
+    scrollbar-width:none;
+  }
+  .settings-nav button{
+    flex:0 0 auto!important;
+    width:auto!important;
+    padding:0 13px!important;
+  }
+}
+
+/* Both shelf edges get a soft glass blur only when there is more to reveal.
+   The left edge is completely clear at the initial scroll position. */
+.media-row-wrap{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+}
+.media-row-wrap::before,
+.media-row-wrap::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:4!important;
+  top:0!important;
+  bottom:10px!important;
+  width:48px!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+  backdrop-filter:blur(5px)!important;
+  transition:opacity .2s ease!important;
+}
+.media-row-wrap::before{
+  left:0!important;
+  right:auto!important;
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--bg,#08090e) 82%,transparent) 0%,
+    color-mix(in srgb,var(--bg,#08090e) 38%,transparent) 38%,
+    transparent 100%)!important;
+}
+.media-row-wrap::after{
+  right:0!important;
+  left:auto!important;
+  background:linear-gradient(270deg,
+    color-mix(in srgb,var(--bg,#08090e) 82%,transparent) 0%,
+    color-mix(in srgb,var(--bg,#08090e) 38%,transparent) 38%,
+    transparent 100%)!important;
+}
+.media-row-wrap.can-left::before{opacity:.92!important}
+.media-row-wrap.can-right::after{opacity:.92!important}
+.media-row-wrap .media-row{position:relative!important;z-index:1!important}
