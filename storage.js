@@ -1,8 +1,10 @@
 const KEY="nyx.watchlist.v1";
 const HISTORY_KEY="nyx.history.v1";
 const AVATAR_KEY="nyx.avatar.v1";
+const CUSTOM_AVATAR_KEY="nyx.avatar.custom.v1";
 export const AVATARS=[{"id":"avatar-01","name":"Aiko","group":"Anime","style":"adventurer","seed":"NYX-Aiko","bg":"b6d8f5","emoji":"🌸"},{"id":"avatar-02","name":"Kaito","group":"Anime","style":"adventurer","seed":"NYX-Kaito","bg":"d5c5f4","emoji":"⚡"},{"id":"avatar-03","name":"Hana","group":"Anime","style":"lorelei","seed":"NYX-Hana","bg":"f6c7d5","emoji":"🌺"},{"id":"avatar-04","name":"Ren","group":"Anime","style":"adventurer","seed":"NYX-Ren","bg":"b8dfd2","emoji":"🗡️"},{"id":"avatar-05","name":"Noir","group":"Cinema","style":"lorelei","seed":"NYX-Noir","bg":"c9c8e8","emoji":"🎬"},{"id":"avatar-06","name":"Nova","group":"Cinema","style":"notionists","seed":"NYX-Nova","bg":"f0c7a9","emoji":"⭐"},{"id":"avatar-07","name":"Atlas","group":"Cinema","style":"notionists","seed":"NYX-Atlas","bg":"b9d6dc","emoji":"🎭"},{"id":"avatar-08","name":"Echo","group":"Cinema","style":"lorelei","seed":"NYX-Echo","bg":"e2c7a8","emoji":"🎞️"},{"id":"avatar-09","name":"Orbit","group":"Sci-fi","style":"bottts","seed":"NYX-Orbit","bg":"c7d0ef","emoji":"👾"},{"id":"avatar-10","name":"Pixel","group":"Sci-fi","style":"bottts","seed":"NYX-Pixel","bg":"b8dfd2","emoji":"🤖"},{"id":"avatar-11","name":"Ember","group":"Fantasy","style":"fun-emoji","seed":"NYX-Ember","bg":"f3c2a5","emoji":"🐉"},{"id":"avatar-12","name":"Frost","group":"Fantasy","style":"fun-emoji","seed":"NYX-Frost","bg":"c5d9f2","emoji":"🦊"}];
-export function avatarImage(id){const avatar=AVATARS.find(item=>item.id===id)||AVATARS[0];return "https://api.dicebear.com/9.x/"+avatar.style+"/svg?seed="+encodeURIComponent(avatar.seed)+"&backgroundColor="+avatar.bg}
+export function avatarImage(id){if(id==="custom")return readCustomAvatar();const avatar=AVATARS.find(item=>item.id===id)||AVATARS[0];return "https://api.dicebear.com/9.x/"+avatar.style+"/svg?seed="+encodeURIComponent(avatar.seed)+"&backgroundColor="+avatar.bg}
+export function readCustomAvatar(){const value=localStorage.getItem(CUSTOM_AVATAR_KEY)||"";try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)?url.href:""}catch{return ""}}
 function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
 function emit(){if(typeof window!=="undefined")window.dispatchEvent(new Event("nyx:local-data-changed"))}
 function readLegacy(){
@@ -37,7 +39,8 @@ export function markEpisodeWatched(item,progress){saveProgress(item,{...progress
 export function clearHistory(){localStorage.setItem(HISTORY_KEY,"[]");emit()}
 export function clearWatchlist(){localStorage.setItem(KEY,"[]");emit()}
 export function readAvatar(){return localStorage.getItem(AVATAR_KEY)||"avatar-01"}
-export function setAvatar(value){if(!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit()}
+export function setAvatar(value){if(value!=="custom"&&!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit()}
+export function setCustomAvatar(value){let url;try{url=new URL(String(value).trim())}catch{return false}if(!["http:","https:"].includes(url.protocol))return false;localStorage.setItem(CUSTOM_AVATAR_KEY,url.href);localStorage.setItem(AVATAR_KEY,"custom");emit();return true}
 
 export function updateHistoryYear(id,mediaType,year){
  if(!id||!["movie","tv"].includes(mediaType)||!/^\d{4}$/.test(String(year)))return;
