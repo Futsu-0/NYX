@@ -1219,3 +1219,24 @@ body > button.back-button:not(.playback-back) .ui-icon,
 body > button.back-button:not(.playback-back):hover .ui-icon{
  transition:none!important;transform:none!important;
 }
+
+
+/* NYX player redesign: a completely clean, edge-to-edge video surface. */
+body:has(.playback-page){overflow:hidden!important;background:#000!important}
+body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:none!important}
+#app:has(.playback-page){position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;transform:none!important;contain:none!important}
+#app .playback-page{position:fixed!important;inset:0!important;z-index:999!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important}
+#app .playback-page>.cinema-player{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;aspect-ratio:auto!important;background:#000!important;box-shadow:none!important}
+#app .playback-page>.cinema-player iframe{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;border:0!important;border-radius:0!important}
+#app .playback-page>.cinema-player::before,#app .playback-page>.cinema-player::after{display:none!important;content:none!important}
+
+/* Server choice lives at the far end of the details-page action row. */
+.detail-page .detail-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:22px!important;flex-wrap:wrap!important;width:100%!important}
+.detail-page .detail-primary-actions{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+.detail-page .detail-server-picker{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;flex-wrap:wrap!important;margin-left:auto!important}
+.detail-page .detail-server-label{margin-right:5px!important;color:var(--muted)!important;font-size:9px!important;font-weight:800!important;letter-spacing:1.1px!important;white-space:nowrap!important}
+.detail-page .detail-server-option{min-height:37px!important;padding:0 12px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:8px!important;background:rgba(255,255,255,.035)!important;color:#c9cbd3!important;font:650 11px "DM Sans",sans-serif!important;white-space:nowrap!important;cursor:pointer!important;box-shadow:none!important;text-shadow:none!important;transition:background .16s ease,border-color .16s ease,color .16s ease!important}
+.detail-page .detail-server-option:hover{background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.25)!important;color:#fff!important;transform:none!important;box-shadow:none!important}
+.detail-page .detail-server-option.is-default,.detail-page .detail-server-option[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 55%,transparent)!important;background:color-mix(in srgb,var(--accent) 13%,transparent)!important;color:#fff!important}
+@media(max-width:760px){.detail-page .detail-actions{align-items:flex-start!important;flex-direction:column!important}.detail-page .detail-server-picker{justify-content:flex-start!important;margin-left:0!important}}
+@media(max-width:460px){.detail-page .detail-server-picker{gap:6px!important}.detail-page .detail-server-option{min-height:35px!important;padding:0 9px!important;font-size:10px!important}}
