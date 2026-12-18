@@ -1048,3 +1048,13 @@ body:not(:has(.discovery-home)) #app{
 .media-row-wrap.can-left::before{opacity:.9!important}
 .media-row-wrap.can-right::after{opacity:.9!important}
 .media-row-wrap .media-row{position:relative!important;z-index:1!important}
+
+
+/* Detail pages use the floating Back control; never leave a blank header strip. */
+body:has(#app .detail-page) .topbar,
+body:has(#app .detail-page) .aether-topbar{
+  display:none!important;
+  height:0!important;
+  min-height:0!important;
+  border:0!important;
+}
