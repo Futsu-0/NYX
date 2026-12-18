@@ -1376,3 +1376,23 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
 .continue-card .continue-details-button:hover,.continue-card .continue-details-button:focus-visible{background:rgba(8,9,14,.82)!important;border-color:rgba(255,255,255,.32)!important;color:#fff!important;opacity:1!important;outline:none!important}
 .continue-card .continue-card-meta{display:none!important}
 @media(max-width:560px){.continue-card .continue-landscape-copy{right:48px!important}.continue-card .continue-details-button{right:8px!important;bottom:8px!important}}
+
+
+/* Continue Watching polish: details control is always visible and understated. */
+.continue-card{position:relative!important}
+.continue-card .continue-landscape-copy{right:48px!important;bottom:13px!important}
+.continue-card .continue-details-button{
+ position:absolute!important;right:10px!important;bottom:10px!important;z-index:6!important;
+ width:25px!important;height:25px!important;min-width:25px!important;flex:0 0 25px!important;
+ display:grid!important;place-items:center!important;padding:0!important;
+ border:1px solid rgba(255,255,255,.2)!important;border-radius:50%!important;
+ background:rgba(8,9,14,.62)!important;color:rgba(255,255,255,.9)!important;
+ font-family:Arial,sans-serif!important;font-size:17px!important;font-weight:600!important;
+ line-height:1!important;text-decoration:none!important;opacity:1!important;
+ box-shadow:0 2px 8px rgba(0,0,0,.28)!important;backdrop-filter:blur(7px)!important;
+}
+.continue-card .continue-details-button:hover,.continue-card .continue-details-button:focus-visible{
+ background:rgba(8,9,14,.88)!important;border-color:rgba(255,255,255,.38)!important;color:#fff!important;outline:none!important;
+}
+.continue-card .continue-play-chip{display:none!important}
+@media(max-width:560px){.continue-card .continue-landscape-copy{right:44px!important;bottom:11px!important}.continue-card .continue-details-button{right:8px!important;bottom:8px!important;width:24px!important;height:24px!important;min-width:24px!important;flex-basis:24px!important;font-size:16px!important}}
