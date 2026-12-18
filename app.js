@@ -1,5 +1,5 @@
 import { tmdb, posterUrl, titleOf, yearOf, mediaTypeOf, hasApiKey } from "./api.js";
-import { readWatchlist, isSaved, toggleSaved, readHistory, saveProgress, markEpisodeWatched, clearHistory, clearWatchlist, updateHistoryYear } from "./storage.js";
+import { readWatchlist, isSaved, toggleSaved, readHistory, saveProgress, markEpisodeWatched, clearHistory, clearWatchlist, updateHistoryYear, readAvatar, avatarImage, AVATARS } from "./storage.js";
 import { mountAccountPanel } from "./account.js";
 
 const root=document.querySelector("#app"),toast=document.querySelector("#toast");
@@ -17,6 +17,16 @@ function applyPrefs(){applyTheme();document.documentElement.dataset.accent=confi
 applyPrefs();
 window.addEventListener("nyx:cloud-data-restored",()=>{config.accent=localStorage.getItem("nyx.accent")||"violet";config.density=localStorage.getItem("nyx.density")||"comfortable";config.motion=localStorage.getItem("nyx.motion")!=="off";applyPrefs()});
 function notify(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("visible"),2200)}
+window.addEventListener("nyx:toast",event=>{if(event.detail)notify(event.detail)});
+function updateTopbarAvatar(){
+ const host=document.querySelector("#topbar-avatar");if(!host)return;
+ const avatar=AVATARS.find(item=>item.id===readAvatar())||AVATARS[0];
+ host.innerHTML='<span class="topbar-avatar-fallback">'+avatar.emoji+'</span><img src="'+avatarImage(avatar.id)+'" alt="" loading="eager">';
+ const img=host.querySelector("img");img.addEventListener("error",()=>img.remove(),{once:true});
+}
+updateTopbarAvatar();
+window.addEventListener("nyx:local-data-changed",updateTopbarAvatar);
+window.addEventListener("nyx:cloud-data-restored",updateTopbarAvatar);
 function setPage(html,title,navId=navigationSequence){if(navId!==navigationSequence)return;clearInterval(heroTimer);root.innerHTML=html;document.title=title+" — NYX";document.querySelectorAll("[data-route]").forEach(a=>{const on=a.dataset.route===(location.hash.slice(1).split("/")[0]||"home");a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});updateShelfEdges(root);enhanceDetail();enhancePlayer();window.scrollTo({top:0,behavior:"auto"})}
 function updateShelfEdges(scope=document){scope.querySelectorAll(".media-row-wrap").forEach(wrap=>{const row=wrap.querySelector(".media-row");if(!row)return;let userMoved=false;row.scrollLeft=0;const update=()=>{const max=Math.max(0,row.scrollWidth-row.clientWidth);wrap.classList.toggle("can-left",userMoved&&row.scrollLeft>4);wrap.classList.toggle("can-right",max-row.scrollLeft>4)};const markUserMove=()=>{userMoved=true;update()};row.addEventListener("wheel",event=>{if(Math.abs(event.deltaX)>0||event.shiftKey)markUserMove()},{passive:true});row.addEventListener("touchstart",markUserMove,{passive:true});row.addEventListener("pointerdown",markUserMove,{passive:true});row.addEventListener("keydown",event=>{if(["ArrowRight","ArrowLeft","Home","End","PageDown","PageUp"].includes(event.key))markUserMove()});update();row.addEventListener("scroll",update,{passive:true});if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(update);observer.observe(row);observer.observe(wrap)}})}
 function loading(){return '<div class="loading-stage" role="status" aria-label="Loading"><span class="load-line"></span><small class="load-text">Loading</small></div>'}
