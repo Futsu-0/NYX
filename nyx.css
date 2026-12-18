@@ -914,7 +914,7 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 
 /* Inner pages hide the header visually but preserve its 74px layout space.
    This keeps page content aligned while the floating Back control replaces the menu. */
-body:not(:has(.discovery-home)) .topbar{
+body:not(:has(.discovery-home)):not(:has(.playback-page)) .topbar{
   visibility:hidden!important;
   pointer-events:none!important;
   display:flex!important;
