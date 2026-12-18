@@ -1174,3 +1174,20 @@ body:has(#app .detail-page) .aether-topbar{
  .detail-page .cast-grid{gap:12px}
  .detail-page .cast-grid .cast-card{flex-basis:104px;min-width:104px;max-width:104px}
 }
+
+
+/* Final override for the actual fixed detail back control (the earlier quiet
+   rule targeted the hidden inline .back-link, not this .back-button). */
+body #app .back-button{
+ height:40px!important;padding:0 15px!important;border:1px solid rgba(255,255,255,.12)!important;
+ border-radius:9px!important;background:rgba(12,13,18,.88)!important;color:#d5d6df!important;
+ box-shadow:none!important;text-shadow:none!important;filter:none!important;
+ backdrop-filter:blur(8px);font-size:12px!important;font-weight:650!important;
+ transition:background .16s ease,border-color .16s ease,color .16s ease!important;
+}
+body #app .back-button:hover,body #app .back-button:focus-visible{
+ background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.2)!important;
+ color:#fff!important;box-shadow:none!important;filter:none!important;transform:none!important;
+}
+body #app .back-button .ui-icon{transition:none!important}
+body #app .back-button:hover .ui-icon{transform:none!important}
