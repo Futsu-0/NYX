@@ -178,7 +178,7 @@ async function playback(type,id){
   const [linkSeason,linkEpisode]=location.hash.split("/").slice(3).map(Number);
   let selectedSeason=linkSeason||historyItem?.season||seasons[0]?.season_number||1,selectedEpisode=linkEpisode||(linkSeason?1:historyItem?.episode)||1,seasonRequest=0;
   const episodePath=()=>"/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
-  const providerNames={vidora:"Vidora",vidy:"Vidy",vidqueen:"VidQueen",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
+  const providerNames={vidqueen:"VidQueen",vidy:"Vidy",vidstuck:"VidStuck",vidnest:"VidNest",viduki:"Viduki · API 1"};
   let selectedProvider=Object.keys(providerNames)[0];
   const providerUrl=()=>{
    const movie=type==="movie",baseId=encodeURIComponent(id),ep=episodePath();
@@ -186,7 +186,6 @@ async function playback(type,id){
     case "viduki":return "https://www.viduki.net/1/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35";
     case "vidy":return "https://vidy.st/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?color=c21a35&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true";
     case "vidnest":return "https://vidnest.fun/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
-    case "vidora":return "https://vidora.ac/"+(movie?"movie/"+baseId:"tv/"+baseId+ep)+"?primaryColor=c21a35&secondaryColor=0a0708&iconColor=ffffff&title=true&poster=true&nextbutton=true";
     case "vidstuck":return "https://vidstuck.cc/embed/"+(movie?"movie/"+baseId:"tv/"+baseId+ep);
     default:return movie?"https://vidqueen.st/embed/movie/"+baseId+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25":"https://vidqueen.st/embed/tv/"+baseId+ep+"?showNextEpisode=true&primarycolor=c21a35&secondarycolor=0a0708&icon=outline&iconsize=1.25";
    }
@@ -286,8 +285,7 @@ const placeBack=()=>{const page=location.hash.slice(1).split("/")[0]||"home",sho
 window.addEventListener("hashchange",()=>{const next=location.hash||"#home";// The player is never kept as a step to go back to, so Back cannot loop into it.
  if(trail[trail.length-1]?.startsWith("#play/"))trail.pop();
  const seen=trail.indexOf(next);if(seen>=0)trail.length=seen+1;else trail.push(next);placeBack()});
-backButton.addEventListener("click",()=>{location.replace(trail[trail.length-2]||"#home")});
-placeBack();
+backButton.addEventListener("click",()=>{location.replace(trail[trail.length-2]||"#home")});placeBack();
 // Fade a row's edge only when there is more to scroll that way.
 const edges=row=>{const wrap=row.parentElement;wrap.classList.toggle("can-left",row.scrollLeft>4);wrap.classList.toggle("can-right",row.scrollLeft+row.clientWidth<row.scrollWidth-4)};
 const allEdges=()=>document.querySelectorAll(".media-row-wrap>.media-row").forEach(edges);

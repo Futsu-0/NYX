@@ -632,11 +632,7 @@ body:has(.playback-page) .topbar{display:none!important}
 #app:has(.playback-page){max-width:none!important;width:100%!important;transform:none!important;contain:none!important}
 #app .playback-page{width:100vw!important;height:100vh!important;height:100dvh!important}
 
-/* player bar sits above the video, so it never covers the provider's title */
-.playback-page>.cinema-player{top:56px!important;height:calc(100% - 56px)!important}
-.player-bar{top:0;left:0;right:0;height:56px;box-sizing:border-box;align-items:center;padding:0 14px;opacity:1;background:#08080a}
-.playback-page .player-bar>*{padding:8px 16px}
-.player-panel{top:62px}
+/* restore the original floating player controls and fade */
 /* episodes */
 .season-pick{display:inline-flex;align-items:center;gap:12px;margin-bottom:20px;font-weight:700}
 .season-pick select{padding:11px 18px;border-radius:30px;border:1px solid #ffffff1f;background:#121316;color:#fff;font:600 14px "DM Sans",sans-serif}
@@ -670,9 +666,9 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 .settings-shell .settings-panel{background:linear-gradient(180deg,#ffffff0b,#ffffff03)!important}
 .season-pick select{appearance:none;padding-right:44px;cursor:pointer;background:#ffffff0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 18px center}
 .season-pick option{background:#121316}
-/* player bar fades into the video */
-.player-bar{background:#000!important}
-.player-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;background:linear-gradient(#000,transparent);pointer-events:none}
+/* player bar: transparent surface with a longer fade over the video */
+.player-bar{background:transparent!important}
+.player-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:96px;background:linear-gradient(180deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.24) 68%,transparent 100%);pointer-events:none;z-index:0}
 .playback-page>.episode-source-picker,.player-panel .provider-picker{display:none!important}
 .player-panel{width:250px!important;padding:8px!important;border-radius:18px!important;background:#111216f2!important;backdrop-filter:blur(18px);box-shadow:0 20px 60px #000a}
 .server-title{margin:8px 12px 10px;font-size:12px;font-weight:700;color:#8d929b}
@@ -717,23 +713,3 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 .back-button:hover,.back-button:focus-visible,.player-bar>.playback-back:hover{border-color:var(--accent)!important;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 40%,transparent);transform:translateX(-3px)}
 .back-button .ui-icon{transition:transform .25s}.back-button:hover .ui-icon{transform:translateX(-3px)}
 .player-bar{padding-left:clamp(14px,5vw,68px)!important}
-/* the logo makes way for the back button */
-body.has-back .topbar>:first-child{visibility:hidden}
-.media-row-wrap:before,.media-row-wrap:after{opacity:0!important;transition:opacity .25s;pointer-events:none}
-.media-row-wrap.can-left:before,.media-row-wrap.can-right:after{opacity:1!important}
-.settings-panel[hidden]{display:none!important}
-.soon-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #ffffff0f}
-.soon-row p{margin:4px 0 0;color:#8d929b}.soon-row>span{font-size:12px;color:var(--accent)}
-.about-panel details{padding:14px 0;border-bottom:1px solid #ffffff0f}.about-panel summary{cursor:pointer;font-weight:700}
-.about-panel details p{color:#aeb2ba;line-height:1.7}.about-panel #clear-list{margin-top:20px}
-.account-page{max-width:640px;margin:0 auto;padding:40px 20px}.account-page h1{text-align:center}
-.account-page .account-panel{padding:28px;border-radius:18px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);animation:fade-in .3s}
-
-/* player: the video fills the screen and the buttons float over it */
-.playback-page>.cinema-player{top:0!important;height:100%!important}
-.playback-page>.player-bar{top:12px;left:50%;right:auto;transform:translateX(-50%);width:max-content;height:auto;padding:0!important;background:transparent!important;opacity:.75}
-.playback-page>.player-bar:hover,.playback-page>.player-bar:focus-within{opacity:1}
-.player-bar::after{display:none}
-.playback-page .player-bar>*{height:42px;background:#0006!important;backdrop-filter:blur(14px);border:1px solid #ffffff26!important}
-.playback-page .player-bar>.playback-back:hover,.playback-page .player-bar>.player-chip:hover{border-color:var(--accent)!important;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 40%,transparent)}
-.playback-page>.player-panel{left:50%;transform:translateX(-50%);top:64px}
