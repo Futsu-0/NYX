@@ -281,14 +281,17 @@ document.addEventListener("click",event=>{
 const trail=[location.hash||"#home"];
 const backButton=Object.assign(document.createElement("button"),{type:"button",className:"back-button",innerHTML:'<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span>'});
 document.body.append(backButton);
-const placeBack=()=>{const page=location.hash.slice(1).split("/")[0]||"home",show=page!=="home"&&page!=="play";backButton.hidden=!show;document.body.classList.toggle("has-back",show)};
+const placeBack=()=>{const page=location.hash.slice(1).split("/")[0]||"home",show=page!=="home"&&page!=="play";backButton.hidden=!show;backButton.classList.remove("scroll-away");document.body.classList.toggle("has-back",show)};
+let previousDetailScroll=window.scrollY;
+window.addEventListener("scroll",()=>{
+ const isDetail=!!document.querySelector(".detail-page"),current=window.scrollY;
+ if(!isDetail){backButton.classList.remove("scroll-away");previousDetailScroll=current;return}
+ if(current<36||current<previousDetailScroll-2)backButton.classList.remove("scroll-away");
+ else if(current>previousDetailScroll+2)backButton.classList.add("scroll-away");
+ previousDetailScroll=current;
+},{passive:true});
 window.addEventListener("hashchange",()=>{const next=location.hash||"#home";// The player is never kept as a step to go back to, so Back cannot loop into it.
  if(trail[trail.length-1]?.startsWith("#play/"))trail.pop();
  const seen=trail.indexOf(next);if(seen>=0)trail.length=seen+1;else trail.push(next);placeBack()});
 backButton.addEventListener("click",()=>{location.replace(trail[trail.length-2]||"#home")});placeBack();
-// Fade a row's edge only when there is more to scroll that way.
-const edges=row=>{const wrap=row.parentElement;wrap.classList.toggle("can-left",row.scrollLeft>4);wrap.classList.toggle("can-right",row.scrollLeft+row.clientWidth<row.scrollWidth-4)};
-const allEdges=()=>document.querySelectorAll(".media-row-wrap>.media-row").forEach(edges);
-document.addEventListener("scroll",event=>{if(event.target.classList?.contains("media-row")&&event.target.parentElement.classList.contains("media-row-wrap"))edges(event.target)},true);
-new MutationObserver(()=>requestAnimationFrame(allEdges)).observe(document.querySelector("#app"),{childList:true,subtree:true});
-window.addEventListener("resize",allEdges);allEdges();
+// Horizontal shelves have no decorative edge fades; keep their scrolling native.
