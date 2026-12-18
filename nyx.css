@@ -1191,3 +1191,31 @@ body #app .back-button:hover,body #app .back-button:focus-visible{
 }
 body #app .back-button .ui-icon{transition:none!important}
 body #app .back-button:hover .ui-icon{transform:none!important}
+
+
+/* The global navigation back button is appended directly to document.body,
+   not #app. Target it here so the restrained style actually wins. */
+body > button.back-button:not(.playback-back){
+ height:40px!important;min-height:40px!important;
+ padding:0 15px!important;gap:8px!important;
+ border:1px solid rgba(255,255,255,.13)!important;
+ border-radius:9px!important;
+ background:rgba(18,19,24,.94)!important;
+ color:#d7d8df!important;
+ box-shadow:none!important;text-shadow:none!important;filter:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ font-size:12px!important;font-weight:650!important;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,opacity .22s ease!important;
+}
+body > button.back-button:not(.playback-back):hover,
+body > button.back-button:not(.playback-back):focus-visible{
+ background:rgba(255,255,255,.09)!important;
+ border-color:rgba(255,255,255,.22)!important;
+ color:#fff!important;
+ box-shadow:none!important;text-shadow:none!important;filter:none!important;
+ transform:none!important;outline:none!important;
+}
+body > button.back-button:not(.playback-back) .ui-icon,
+body > button.back-button:not(.playback-back):hover .ui-icon{
+ transition:none!important;transform:none!important;
+}
