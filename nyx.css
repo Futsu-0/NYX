@@ -1320,3 +1320,51 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
 @media(max-width:560px){
  .detail-page .detail-server-tooltip{right:-4px!important;width:min(248px,calc(100vw - 48px))!important}
 }
+
+
+/* Continue Watching — cinematic landscape cards, with one card per title. */
+.discovery-home .continue-section{padding-top:24px!important}
+.continue-row{gap:16px!important;align-items:flex-start!important}
+.continue-card{
+ flex:0 0 clamp(250px,27vw,330px)!important;width:clamp(250px,27vw,330px)!important;
+ min-width:0!important;padding:0!important;border:1px solid rgba(255,255,255,.075)!important;
+ border-radius:13px!important;background:rgba(255,255,255,.025)!important;
+ overflow:hidden!important;transition:border-color .2s ease,transform .2s ease,background .2s ease!important;
+}
+.continue-card:hover{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.17)!important;transform:translateY(-3px)!important}
+.continue-card .continue-landscape{
+ position:relative!important;display:block!important;isolation:isolate!important;
+ width:100%!important;aspect-ratio:16/9!important;overflow:hidden!important;
+ background-color:#151720!important;
+ background-image:var(--continue-art),linear-gradient(135deg,rgba(var(--accent-rgb),.18),#11131b 65%)!important;
+ background-position:center!important;background-size:cover!important;
+ color:#fff!important;text-decoration:none!important;
+}
+.continue-card .continue-landscape:after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,rgba(4,5,9,.78),rgba(4,5,9,.2) 75%),linear-gradient(0deg,rgba(4,5,9,.88),transparent 75%);
+}
+.continue-card .continue-landscape-shade{position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(5,6,10,.65),transparent 68%);pointer-events:none}
+.continue-card .continue-play-chip{
+ position:absolute;top:12px;left:13px;z-index:2;display:inline-flex;align-items:center;gap:7px;
+ padding:6px 9px;border:1px solid rgba(255,255,255,.19);border-radius:6px;
+ background:rgba(8,9,14,.55);backdrop-filter:blur(8px);
+ color:#f5f5f7;font-size:9px;font-weight:800;letter-spacing:1px;
+}
+.continue-card .continue-play-chip span{font-size:9px;color:var(--accent)}
+.continue-card .continue-landscape-copy{position:absolute;left:14px;right:12px;bottom:14px;z-index:2;display:flex;flex-direction:column;gap:4px}
+.continue-card .continue-landscape-copy strong{font-size:16px;line-height:1.2;font-weight:800;letter-spacing:-.25px;text-shadow:0 2px 12px #000}
+.continue-card .continue-landscape-copy small{font-size:10px;color:rgba(255,255,255,.76);font-weight:600;letter-spacing:.25px}
+.continue-card .continue-progress{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3;background:rgba(255,255,255,.24)}
+.continue-card .continue-progress i{display:block;height:100%;background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.45)}
+.continue-card .continue-card-meta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:35px!important;padding:0 11px!important;margin:0!important}
+.continue-card .continue-card-meta .card-meta{min-width:0!important;margin:0!important;color:var(--muted)!important;font-size:10px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.continue-card .continue-details-button{flex:0 0 26px!important;width:26px!important;height:26px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#aeb2bd!important;font-size:21px!important;line-height:1!important;text-decoration:none!important;opacity:.78!important}
+.continue-card .continue-details-button:hover,.continue-card .continue-details-button:focus-visible{background:rgba(255,255,255,.09)!important;color:#fff!important;opacity:1!important;outline:none!important}
+.continue-card:hover .continue-details-button,.continue-card:focus-within .continue-details-button{opacity:1!important}
+@media(max-width:560px){
+ .continue-row{gap:12px!important}
+ .continue-card{flex-basis:clamp(238px,78vw,290px)!important;width:clamp(238px,78vw,290px)!important}
+ .continue-card .continue-landscape-copy strong{font-size:14px}
+ .continue-card .continue-play-chip{top:9px;left:10px;padding:5px 7px;font-size:8px}
+}
