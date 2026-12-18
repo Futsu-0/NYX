@@ -1139,3 +1139,38 @@ body:has(#app .detail-page) .aether-topbar{
 .detail-page .detail-actions .save-title-button::before,.detail-page .detail-actions .button-secondary::before{content:none!important;display:none!important}
 .detail-page .cast-grid{overflow:visible!important;scroll-behavior:auto!important;animation:none!important;transform:none!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
 .detail-page .cast-grid::-webkit-scrollbar{display:none!important}
+
+
+/* Detail-page back control: quiet, tactile, and consistent with the refined actions. */
+.detail-page > .back-link{
+ display:inline-flex;align-items:center;gap:8px;
+ margin:22px clamp(22px,8vw,120px) 18px;
+ padding:9px 13px;border:1px solid rgba(255,255,255,.10);
+ border-radius:8px;background:rgba(255,255,255,.035);
+ color:#c4c5cf;font-size:12px;font-weight:600;
+ text-decoration:none;box-shadow:none!important;text-shadow:none!important;
+ filter:none!important;transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.detail-page > .back-link:hover{
+ color:#fff;background:rgba(255,255,255,.075);
+ border-color:rgba(255,255,255,.18);
+ box-shadow:none!important;filter:none!important;transform:none!important;
+}
+.detail-page > .back-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Cast: a manually scrollable horizontal rail, with no autoplay or visible scrollbar. */
+.detail-page .cast-grid{
+ display:flex!important;flex-wrap:nowrap!important;gap:14px;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+ cursor:grab;scrollbar-width:none!important;-ms-overflow-style:none!important;
+ scroll-behavior:smooth!important;animation:none!important;transform:none!important;
+ padding:2px 2px 8px;
+}
+.detail-page .cast-grid:active{cursor:grabbing}
+.detail-page .cast-grid::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.detail-page .cast-grid .cast-card{flex:0 0 112px;min-width:112px;max-width:112px}
+@media(max-width:560px){
+ .detail-page .cast-grid{gap:12px}
+ .detail-page .cast-grid .cast-card{flex-basis:104px;min-width:104px;max-width:104px}
+}
