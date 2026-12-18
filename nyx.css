@@ -883,3 +883,34 @@ body h1,body h2,body h3,.discovery-home .nyx-search-container h1{font-family:Out
 .back-button{transition:opacity .22s ease,transform .22s ease,box-shadow .25s,border-color .25s!important}
 .back-button.scroll-away{opacity:0!important;transform:translateY(-10px)!important;pointer-events:none!important}
 
+
+
+/* Scroll-aware shelf fades: the first poster stays completely clear at rest. */
+.media-row-wrap::before,
+.media-row-wrap::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  top:0!important;
+  bottom:10px!important;
+  width:56px!important;
+  z-index:2!important;
+  pointer-events:none!important;
+  opacity:0!important;
+  transition:opacity .22s ease!important;
+}
+.media-row-wrap::before{
+  left:0!important;
+  right:auto!important;
+  background:linear-gradient(90deg,var(--bg,#08090e) 0%,color-mix(in srgb,var(--bg,#08090e) 68%,transparent) 34%,transparent 100%)!important;
+}
+.media-row-wrap::after{
+  right:0!important;
+  left:auto!important;
+  background:linear-gradient(270deg,var(--bg,#08090e) 0%,color-mix(in srgb,var(--bg,#08090e) 68%,transparent) 34%,transparent 100%)!important;
+}
+.media-row-wrap.can-left::before{opacity:.94!important}
+.media-row-wrap.can-right::after{opacity:.94!important}
+
+/* Inner pages use the single floating Back control, not the homepage header. */
+body:not(:has(.discovery-home)) .topbar{display:none!important}
