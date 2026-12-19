@@ -38,6 +38,7 @@ export function saveProgress(item,progress){
 export function markEpisodeWatched(item,progress){saveProgress(item,{...progress,started:true,completed:true,position:1,duration:1})}
 export function clearHistory(){localStorage.setItem(HISTORY_KEY,"[]");emit()}
 export function clearWatchlist(){localStorage.setItem(KEY,"[]");emit()}
+export function clearAccountData(){localStorage.removeItem(KEY);localStorage.removeItem(HISTORY_KEY);localStorage.removeItem(AVATAR_KEY);localStorage.removeItem(CUSTOM_AVATAR_KEY);localStorage.removeItem("nyx.profiles.v1")}
 export function readAvatar(){return localStorage.getItem(AVATAR_KEY)||"avatar-01"}
 export function setAvatar(value){if(value!=="custom"&&!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit("avatar")}
 export function resetAvatar(){localStorage.setItem(AVATAR_KEY,"avatar-01");localStorage.removeItem(CUSTOM_AVATAR_KEY);emit("avatar")}
