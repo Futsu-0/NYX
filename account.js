@@ -21,8 +21,8 @@ async function syncUserData(client,user){
   const revision=localRevision,result=await client.from("nyx_user_data").select("data").eq("user_id",user.id).maybeSingle();
   if(result.error)throw result.error;
   if(generation!==authGeneration||activeUser?.id!==user.id)return;
-  if(result.data?.data&&localRevision===revision)applySnapshot(result.data.data);
-  else if(!result.data?.data)await syncNow(user);
+  if(result.data?.data){if(localRevision===revision)applySnapshot(result.data.data);else{syncedUserId=user.id;await syncNow(user)}}
+  else{syncedUserId=user.id;await syncNow(user)}
   if(generation!==authGeneration||activeUser?.id!==user.id)return;
   localStorage.setItem(OWNER_KEY,user.id);syncedUserId=user.id;
  })().finally(()=>{if(userSyncState?.promise===promise)userSyncState=null});
