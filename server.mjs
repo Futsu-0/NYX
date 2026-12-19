@@ -212,7 +212,7 @@ function pruneRateBuckets(){const now=Date.now();for(const [key,bucket] of tmdbB
 const tmdbResponseCache=new Map(),tmdbInflight=new Map();
 const tmdbMetrics={hits:0,misses:0,staleHits:0,upstreamRequests:0,upstreamErrors:0,deduplicated:0,rateLimited:0};
 const TMDB_CACHE_MAX=1200;
-function tmdbCacheTtl(p){if(p.startsWith("/configuration/")||p.startsWith("/genre/"))return 86400000;if(/\\/(movie|tv)\\/\\d+(?:\\/(credits|videos|images|external_ids|recommendations|similar))?$/.test(p))return 21600000;if(p.startsWith("/trending/")||p.startsWith("/discover/")||p.startsWith("/movie/popular")||p.startsWith("/tv/popular"))return 300000;if(p.startsWith("/search/"))return 120000;return 600000;}
+function tmdbCacheTtl(p){const parts=p.split("/").filter(Boolean);if(parts[0]==="configuration"||parts[0]==="genre")return 86400000;if(["movie","tv"].includes(parts[0])&&/^\d+$/.test(parts[1]||"")&&parts.length<=3)return 21600000;if(parts[0]==="trending"||parts[0]==="discover"||(parts[0]==="movie"&&parts[1]==="popular")||(parts[0]==="tv"&&parts[1]==="popular"))return 300000;if(parts[0]==="search")return 120000;return 600000;}
 function tmdbCacheGet(key){const e=tmdbResponseCache.get(key);if(!e)return null;if(e.expiresAt>Date.now()){tmdbResponseCache.delete(key);tmdbResponseCache.set(key,e);tmdbMetrics.hits++;return {data:e.data,stale:false};}if(e.staleUntil>Date.now()){tmdbMetrics.staleHits++;return {data:e.data,stale:true};}tmdbResponseCache.delete(key);return null;}
 function tmdbCacheSet(key,data,ttl){const now=Date.now();tmdbResponseCache.delete(key);tmdbResponseCache.set(key,{data,expiresAt:now+ttl,staleUntil:now+ttl+86400000});while(tmdbResponseCache.size>TMDB_CACHE_MAX)tmdbResponseCache.delete(tmdbResponseCache.keys().next().value);}
 async function tmdbFetchCached(tmdbPath,params){const cp=new URLSearchParams(params);cp.delete("api_key");const key=tmdbPath+"?"+cp.toString(),cached=tmdbCacheGet(key);if(cached&&!cached.stale)return {status:200,data:cached.data,cache:"HIT"};if(tmdbInflight.has(key)){tmdbMetrics.deduplicated++;return tmdbInflight.get(key);}const pending=(async()=>{const up=new URLSearchParams(params);up.set("api_key",TMDB_API_KEY);tmdbMetrics.upstreamRequests++;try{const response=await fetch("https://api.themoviedb.org/3"+tmdbPath+"?"+up,{headers:{accept:"application/json"},signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>null);if(response.ok&&data&&typeof data==="object"){tmdbCacheSet(key,data,tmdbCacheTtl(tmdbPath));return {status:response.status,data,cache:"MISS"};}tmdbMetrics.upstreamErrors++;if(cached?.stale)return {status:200,data:cached.data,cache:"STALE"};return {status:response.status,data||{error:"TMDB returned an invalid response."},cache:"MISS"};}catch(error){tmdbMetrics.upstreamErrors++;if(cached?.stale)return {status:200,data:cached.data,cache:"STALE"};throw error;}})();tmdbInflight.set(key,pending);try{return await pending;}finally{tmdbInflight.delete(key);}}
@@ -287,9 +287,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/tmdb/")) {
     if (!TMDB_API_KEY) return send(res, 503, { error: "TMDB_API_KEY is not configured on the server." });
     pruneRateBuckets();
-    if (rateLimited(req, 120)) { tmdbMetrics.rateLimited++; return send(res, 429, { error: "NYX is receiving too many requests from this connection. Please wait a minute and try again." }); }
+    if (rateLimited(req, 240)) { tmdbMetrics.rateLimited++; return send(res, 429, { error: "NYX is receiving too many requests from this connection. Please wait a minute and try again." }); }
     const tmdbPath = url.pathname.slice("/api/tmdb".length);
-    if (!/^\\/(movie|tv|person|search|discover|trending|genre|configuration)\\//.test(tmdbPath)) return send(res, 400, { error: "Unsupported TMDB endpoint." });
+    const allowedTmdbRoots=new Set(["movie","tv","person","search","discover","trending","genre","configuration"]);
+    const tmdbParts=tmdbPath.split("/").filter(Boolean);
+    if(tmdbParts.length<2||!allowedTmdbRoots.has(tmdbParts[0]))return send(res,400,{error:"Unsupported TMDB endpoint."});
     const params = new URLSearchParams(url.searchParams);
     params.set("language", params.get("language") || "en-US");
     try {
