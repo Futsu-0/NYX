@@ -234,7 +234,23 @@ async function playback(type,id){
 
    startStream(preferred,false);
    trackWatch({...x,media_type:type,genre_ids:(x.genres||[]).map(g=>g.id)},type==="tv"?selectedSeason:null,type==="tv"?selectedEpisode:null,(x.runtime||x.episode_run_time?.[0]||45)*60);
-   try{const pr=await fetch("/api/pstream/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tmdbId:x.id,type,season:selectedSeason,episode:selectedEpisode})});const pd=await pr.json();if(navId!==navigationSequence)return;if(pr.ok&&Array.isArray(pd.streams)&&pd.streams.length){streamSets.pstream=pd.streams.map(s=>({...s,provider:"PStream"}));providerPick.insertAdjacentHTML("beforeend",'<option value="pstream">PStream</option>')}}catch(error){console.info("PStream unavailable for this title:",error?.message||error)}
+   try{
+    const externalIds=await tmdb("/"+type+"/"+encodeURIComponent(x.id)+"/external_ids");
+    const imdbId=String(externalIds.imdb_id||"");
+    if(!/^tt\d+$/.test(imdbId))throw new Error("TMDB has no IMDb ID for this title.");
+    const pr=await fetch("/api/pstream/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tmdbId:x.id,imdbId,type,season:selectedSeason,episode:selectedEpisode})});
+    const pd=await pr.json();if(navId!==navigationSequence)return;
+    if(pr.ok&&Array.isArray(pd.streams)&&pd.streams.length){
+     streamSets.pstream=pd.streams.map(s=>({...s,provider:"PStream"}));
+     providerPick.insertAdjacentHTML("beforeend",'<option value="pstream">PStream</option>');
+    }else{
+     const option=document.createElement("option");option.value="pstream";option.textContent="PStream · unavailable";option.disabled=true;providerPick.append(option);
+     console.info("PStream unavailable for this title:",pd.error||"No streams returned");
+    }
+   }catch(error){
+    if(navId===navigationSequence){const option=document.createElement("option");option.value="pstream";option.textContent="PStream · unavailable";option.disabled=true;providerPick.append(option)}
+    console.info("PStream unavailable for this title:",error?.message||error)
+   }
    return;
   }
   switch(selectedProvider){
