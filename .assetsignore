@@ -15,5 +15,5 @@ wrangler.jsonc
 .assetsignore
 .dev.vars
 .dev.vars.*
-!.dev.vars.example
+.dev.vars.example
 .env*
