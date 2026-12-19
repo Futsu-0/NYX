@@ -11,6 +11,45 @@ const SUPABASE_URL = process.env.SUPABASE_URL?.trim() || "";
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || "";
 const tmdbBuckets = new Map();
 const febboxBuckets = new Map();
+
+const febboxPlaybackBuckets = new Map();
+const febboxCache = new Map();
+const FEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+const febSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function febNorm(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g," ").trim()}
+function febScore(a,b){const x=febNorm(a),y=febNorm(b);if(!x||!y)return 0;if(x===y)return 1;const grams=s=>{const out=[];for(let i=0;i<s.length-1;i++)out.push(s.slice(i,i+2));return out};const ax=grams(x),by=grams(y);if(!ax.length||!by.length)return 0;let hits=0,pool=[...by];for(const g of ax){const i=pool.indexOf(g);if(i>=0){hits++;pool.splice(i,1)}}return 2*hits/(ax.length+by.length)}
+function febDecode(s){return String(s||"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;/gi,"'").replace(/&quot;/g,'"')}
+async function febFetch(url,options={}){return fetch(url,{...options,signal:AbortSignal.timeout(16000),headers:{"user-agent":FEB_UA,accept:"*/*",...(options.headers||{})}})}
+async function febApi(path,token,shareKey,params={}){const u=new URL("https://www.febbox.com"+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await febFetch(u,{headers:{"cookie":"ui="+token,"x-requested-with":"XMLHttpRequest","referer":shareKey?"https://www.febbox.com/share/"+shareKey:"https://www.febbox.com/console","accept":"application/json, text/javascript, */*; q=0.01"}});if(!r.ok)throw new Error(r.status===401||r.status===403?"FEB rejected the saved token. Reconnect it in Settings → Integrations.":"FEB returned an error while resolving this video.");return r.json()}
+function febShareKey(link){try{const u=new URL(link);if(!u.hostname.endsWith("febbox.com"))return null;return u.pathname.split("/").filter(Boolean).pop()||null}catch{return null}}
+async function febFindShare(title,year,type){
+ const ck="share:"+type+":"+febNorm(title)+":"+year,old=febboxCache.get(ck);if(old&&old.until>Date.now())return old.key;
+ const su=new URL("https://www.showbox.media/search");su.searchParams.set("keyword",title);const sr=await febFetch(su);if(!sr.ok)return null;const html=await sr.text(),seen=new Set(),candidates=[];
+ const re=/<a\b[^>]*href=["'](\/(?:movie|tv)\/(?:m|t)-[^"'#?]+-\d{4})["'][^>]*>/gi;let m;
+ while((m=re.exec(html))!==null){const path=febDecode(m[1]);if(seen.has(path))continue;seen.add(path);const bits=path.match(/^\/(movie|tv)\/(?:m|t)-(.+)-(\d{4})$/);if(!bits)continue;if((bits[1]==="tv"?"tv":"movie")!==type)continue;let score=febScore(title,bits[2].replace(/-/g," "));const cy=Number(bits[3]);if(year&&cy){const diff=Math.abs(year-cy);score+=diff===0?.15:diff===1?-.05:-.35}if(score>=.72)candidates.push({path,score})}
+ candidates.sort((a,b)=>b.score-a.score);
+ for(const c of candidates.slice(0,4)){const dr=await febFetch("https://www.showbox.media"+c.path);if(!dr.ok)continue;const page=await dr.text();const id=page.match(/url:\s*'\/index\/share_link'[\s\S]{0,160}?data:\s*\{\s*'id':\s*(\d+)\s*,\s*'type':\s*(\d)\s*\}/);if(!id)continue;const lr=await febFetch("https://www.showbox.media/index/share_link?id="+id[1]+"&type="+id[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+c.path}});if(!lr.ok)continue;const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");if(key){febboxCache.set(ck,{key,until:Date.now()+7200000});return key}}
+ return null;
+}
+async function febList(token,key,parent=0){const d=await febApi("/file/file_share_list",token,key,{share_key:key,pwd:"",parent_id:parent,is_html:0});if(!Array.isArray(d?.data?.file_list))throw new Error("FEB could not list files in the matched share.");return d.data.file_list.map(f=>({fid:String(f.fid),name:String(f.file_name||f.name||""),dir:Boolean(f.is_dir)||f.type==="folder"}))}
+async function febFiles(token,key,parent=0,depth=0){if(depth>4)return[];const entries=await febList(token,key,parent),out=[];for(const f of entries){if(f.dir){await febSleep(180);out.push(...await febFiles(token,key,f.fid,depth+1))}else out.push(f)}return out}
+function febAttr(tag,name){const re=new RegExp(name+"\\s*=\\s*(['\\\"])(.*?)\\1","i"),m=tag.match(re);return m?m[2].replace(/&amp;/g,"&"):""}
+async function febLinks(token,key,file){const d=await febApi("/console/video_quality_list",token,key,{fid:file.fid}),html=String(d?.html||""),tags=html.match(/<[^>]*class=["'][^"']*file_quality[^"']*["'][^>]*>/gi)||[],out=[];for(const tag of tags){const raw=febAttr(tag,"data-url");if(!raw)continue;let u;try{u=new URL(raw)}catch{continue}const h=u.hostname.toLowerCase(),hostOk=h==="febbox.com"||h.endsWith(".febbox.com")||h==="shegu.net"||h.endsWith(".shegu.net");if(u.protocol!=="https:"||!hostOk||!/\.(mp4|m4v|webm)(\?|$)/i.test(u.pathname+u.search))continue;const q=(febAttr(tag,"data-quality")+" "+tag).toLowerCase(),quality=/2160|4k/.test(q)?"4K":/1080/.test(q)?"1080p":/720/.test(q)?"720p":/480/.test(q)?"480p":/360/.test(q)?"360p":"Original";out.push({url:u.href,quality,filename:file.name})}return out}
+async function febResolve(body){
+ const token=String(body.token||"").trim(),title=String(body.title||"").trim(),type=body.type==="tv"?"tv":"movie",year=Number(body.year)||null,season=Number(body.season)||null,episode=Number(body.episode)||null;
+ if(token.length<8||token.length>8192||/\s/.test(token))throw new Error("Your saved FEB token is missing or invalid. Reconnect it in Settings → Integrations.");
+ if(!title||title.length>180)throw new Error("A valid title is required.");
+ const key=await febFindShare(title,year,type);if(!key)throw new Error("FEBBox couldn't find a confident match for this title. Try another server if this happens.");
+ let files;
+ if(type==="tv"){if(!season||!episode)throw new Error("Choose a season and episode first.");const top=await febList(token,key),folder=top.find(f=>f.dir&&new RegExp("season[^0-9]{0,3}0*"+season+"\\b","i").test(f.name));const all=folder?await febFiles(token,key,folder.fid,1):await febFiles(token,key);const s=String(season).padStart(2,"0"),e=String(episode).padStart(2,"0");files=all.filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)&&new RegExp("(s"+s+"e"+e+"|\\b"+season+"x"+e+"\\b|season\\s*"+season+".*episode\\s*"+episode+")","i").test(f.name))}
+ else files=(await febFiles(token,key)).filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)).slice(0,8);
+ if(!files.length)throw new Error(type==="tv"?"FEBBox couldn't match that episode's filename.":"No browser-compatible MP4/WebM files were found in this FEBBox share.");
+ const streams=[];for(const f of files){try{streams.push(...await febLinks(token,key,f))}catch{}await febSleep(180)}
+ if(!streams.length)throw new Error("FEBBox did not return a browser-compatible direct video link. Try another server.");
+ const rank={"4K":0,"1080p":1,"720p":2,"480p":3,"360p":4,"Original":5};streams.sort((a,b)=>(rank[a.quality]??9)-(rank[b.quality]??9));return {streams:streams.slice(0,12),source:"FEBBox"};
+}
+async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
+
 function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
 function securityHeaders(){return { "x-content-type-options":"nosniff", "referrer-policy":"strict-origin-when-cross-origin", "x-frame-options":"DENY", "permissions-policy":"camera=(), microphone=(), geolocation=()", "cross-origin-opener-policy":"same-origin" };}
 const TMDB_API_KEY = process.env.TMDB_API_KEY?.trim();
@@ -48,6 +87,14 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return send(res,502,{valid:false,message:"FebBox could not be reached right now. Try again shortly."});
     }
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/febbox/resolve") {
+    const ip=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=febboxPlaybackBuckets.get(ip);
+    if(bucket&&now-bucket.startedAt<60000&&bucket.count>=24)return send(res,429,{error:"Too many FEB playback requests. Wait a moment and try again."});
+    if(!bucket||now-bucket.startedAt>=60000)febboxPlaybackBuckets.set(ip,{startedAt:now,count:1});else bucket.count++;
+    try { return send(res,200,await febResolve(await readJsonBody(req))); }
+    catch(error){return send(res,502,{error:error?.message||"FEBBox could not resolve this title."});}
   }
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
   if (url.pathname === "/api/health") return send(res, 200, { ok: true, service: "nyx-api", player: "vidqueen" });
