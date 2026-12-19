@@ -237,18 +237,27 @@ function stremioManifestUrl(value){
  return u.href;
 }
 function stremioPlayableStreams(items){
- const out=[];
+ const out=[],diagnostics={received:Array.isArray(items)?items.length:0,accepted:0,rejected:{torrent:0,notWebReady:0,unsupportedUrl:0,unsupportedContainer:0,unsupportedCodec:0}};
  for(const item of Array.isArray(items)?items:[]){
   const url=String(item?.url||"").trim(),hints=item?.behaviorHints||{},filename=String(hints.filename||item?.filename||"");
-  if(!/^https:\/\//i.test(url)||item?.infoHash||hints.notWebReady===true)continue;
-  const descriptor=(filename+" "+String(item?.name||"")+" "+String(item?.description||"")).toLowerCase();
-  if(/\.mkv(?:$|[?\s])|\b(dts|truehd|eac3|ac3|hevc|h265|x265|dolby vision)\b/i.test(descriptor))continue;
-  const path=(filename||url.split("?")[0]).toLowerCase();
-  const ext=path.match(/\.(m3u8|mp4|m4v|webm)(?:$|[?#])/i)?.[1]?.toLowerCase();
-  if(!ext)continue;
-  out.push({url,name:String(item?.name||"Stremio source").slice(0,160),description:String(item?.description||"").slice(0,240),filename:filename.slice(0,180),quality:(String(item?.name||"")+" "+String(item?.description||"")).match(/(2160p|4k|1080p|720p|480p)/i)?.[1]||"Auto",type:ext==="m3u8"?"hls":"file",provider:String(item?.name||"Stremio").slice(0,80),mime:ext==="webm"?"video/webm":ext==="m3u8"?"application/vnd.apple.mpegurl":"video/mp4"});
+  if(item?.infoHash){diagnostics.rejected.torrent++;continue}
+  if(hints.notWebReady===true){diagnostics.rejected.notWebReady++;continue}
+  let parsed;try{parsed=new URL(url)}catch{diagnostics.rejected.unsupportedUrl++;continue}
+  if(parsed.protocol!=="https:"){diagnostics.rejected.unsupportedUrl++;continue}
+  const descriptor=(filename+" "+String(item?.name||"")+" "+String(item?.description||"")+" "+parsed.pathname).toLowerCase();
+  if(/\.mkv(?:$|[?#\s])/i.test(descriptor)){diagnostics.rejected.unsupportedContainer++;continue}
+  if(/\.(?:avi|mov|wmv|flv|ts|m2ts|mpg|mpeg|iso)(?:$|[?#\s])/i.test(descriptor)){diagnostics.rejected.unsupportedContainer++;continue}
+  if(/\b(dts|truehd|eac3|dolby\s?vision)\b/i.test(descriptor)){diagnostics.rejected.unsupportedCodec++;continue}
+  const path=(filename||parsed.pathname).toLowerCase();
+  const ext=path.match(/\.(m3u8|mp4|m4v|webm)(?:$|[?#])/i)?.[1]?.toLowerCase()||"";
+  if(/\.(?:srt|vtt|ass|ssa|jpg|jpeg|png|m4a|mp3|aac|flac|zip|rar)(?:$|[?#])/i.test(path)){diagnostics.rejected.unsupportedContainer++;continue}
+  const mime=String(item?.mimeType||hints.mimeType||"").toLowerCase();
+  const type=ext==="m3u8"||mime.includes("mpegurl")?"hls":"file";
+  const streamMime=ext==="webm"||mime.includes("webm")?"video/webm":type==="hls"?"application/vnd.apple.mpegurl":mime.startsWith("video/")?mime:"video/mp4";
+  out.push({url,name:String(item?.name||"Stremio source").slice(0,160),description:String(item?.description||"").slice(0,240),filename:filename.slice(0,180),quality:(String(item?.name||"")+" "+String(item?.description||"")).match(/(2160p|4k|1080p|720p|480p)/i)?.[1]||"Auto",type,provider:String(item?.name||"Stremio").slice(0,80),mime:streamMime});
  }
- return out;
+ diagnostics.accepted=out.length;
+ return {streams:out,diagnostics};
 }
 async function stremioAddonManifest(addonUrl){
  const manifestUrl=stremioManifestUrl(addonUrl);
@@ -265,7 +274,7 @@ async function stremioAddonStreams(addonUrl,type,imdbId,season,episode){
  const id=mediaType==="series"?imdbId+":"+season+":"+episode:imdbId;
  const u=new URL(manifestUrl);u.pathname=u.pathname.replace(/manifest\.json$/i,"stream/"+mediaType+"/"+encodeURIComponent(id)+".json");
  const data=await stremioFetchJson(u.href);
- return {manifest,streams:stremioPlayableStreams(data?.streams)};
+ const parsed=stremioPlayableStreams(data?.streams);return {manifest,streams:parsed.streams,diagnostics:parsed.diagnostics};
 }
 
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
@@ -308,7 +317,7 @@ const server = http.createServer(async (req, res) => {
       if(!addonUrl||!["movie","tv"].includes(type)||!/^tt\d{5,12}$/.test(imdbId))return send(res,400,{error:"A valid addon URL, title type and IMDb ID are required."});
       if(type==="tv"&&(!Number.isInteger(season)||season<1||season>100||!Number.isInteger(episode)||episode<1||episode>500))return send(res,400,{error:"A valid season and episode are required."});
       const result=await stremioAddonStreams(addonUrl,type,imdbId,season,episode);
-      return send(res,200,{addon:result.manifest.name,streams:result.streams});
+      return send(res,200,{addon:result.manifest.name,streams:result.streams,diagnostics:result.diagnostics});
     }catch(error){return send(res,502,{error:error?.message||"Addon could not find streams for this title."});}
   }
 
