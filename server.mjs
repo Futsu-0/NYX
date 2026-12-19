@@ -24,9 +24,37 @@ async function febApi(path,token,shareKey,params={}){const u=new URL("https://ww
 function febShareKey(link){try{const u=new URL(link);if(!u.hostname.endsWith("febbox.com"))return null;return u.pathname.split("/").filter(Boolean).pop()||null}catch{return null}}
 async function febFindShare(title,year,type,altTitles=[]){
  const queries=[...new Set([title,...altTitles].map(v=>String(v||"").trim()).filter(Boolean))];
- let reason="ShowBox returned no matching movie links.";
+ const cacheKey="share:"+type+":"+febNorm(title)+":"+year,old=febboxCache.get(cacheKey);
+ if(old&&old.until>Date.now())return old.key;
+ let reason="ShowBox did not return a matching FEBBox share.";
+ const inspectPage=async path=>{
+  const dr=await febFetch("https://www.showbox.media"+path);
+  if(!dr.ok){reason="ShowBox title page returned HTTP "+dr.status+".";return null}
+  const page=await dr.text();
+  const patterns=[
+   /url\s*:\s*["']\/index\/share_link["'][\s\S]{0,500}?data\s*:\s*\{[\s\S]{0,180}?["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)/i,
+   /["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)[\s\S]{0,250}?share_link/i,
+   /share_link[\s\S]{0,350}?["']id["']\s*:\s*(\d+)[\s\S]{0,100}?["']type["']\s*:\s*(\d)/i
+  ];
+  let match=null;for(const pattern of patterns){match=page.match(pattern);if(match)break}
+  if(!match){reason="ShowBox opened the title page, but its share-link metadata could not be read.";return null}
+  const lr=await febFetch("https://www.showbox.media/index/share_link?id="+match[1]+"&type="+match[2],{headers:{"x-requested-with":"XMLHttpHttpRequest","referer":"https://www.showbox.media"+path}});
+  if(!lr.ok){reason="ShowBox title page loaded, but share-link lookup returned HTTP "+lr.status+".";return null}
+  const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");
+  if(!key){reason="ShowBox title page did not return a FEBBox share link.";return null}
+  febboxCache.set(cacheKey,{key,until:Date.now()+7200000});return key;
+ };
+ // Try predictable title pages first. This avoids ShowBox's search endpoint,
+ // which can reject automated requests with HTTP 403.
+ const kind=type==="tv"?"tv":"movie",prefix=type==="tv"?"t":"m";
  for(const query of queries){
-  const ck="share:"+type+":"+febNorm(query)+":"+year,old=febboxCache.get(ck);if(old&&old.until>Date.now())return old.key;
+  const slug=febNorm(query).replace(/\s+/g,"-");
+  if(!slug||!year)continue;
+  const direct="/"+kind+"/"+prefix+"-"+slug+"-"+year;
+  const key=await inspectPage(direct);if(key)return key;
+ }
+ // Search is only a fallback when a direct title page cannot be resolved.
+ for(const query of queries){
   const su=new URL("https://www.showbox.media/search");su.searchParams.set("keyword",query);
   let sr;try{sr=await febFetch(su)}catch(error){reason="Could not reach ShowBox search ("+String(error?.name||"network error")+").";continue}
   if(!sr.ok){reason="ShowBox search returned HTTP "+sr.status+".";continue}
@@ -44,22 +72,7 @@ async function febFindShare(title,year,type,altTitles=[]){
   }
   candidates.sort((a,b)=>b.score-a.score);
   if(!candidates.length){reason="ShowBox search loaded, but its results contained no confident "+type+" match.";continue}
-  for(const c of candidates.slice(0,5)){
-   const dr=await febFetch("https://www.showbox.media"+c.path);if(!dr.ok){reason="ShowBox matched the title but its detail page returned HTTP "+dr.status+".";continue}
-   const page=await dr.text();
-   const patterns=[
-    /url\s*:\s*["']\/index\/share_link["'][\s\S]{0,500}?data\s*:\s*\{[\s\S]{0,180}?["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)/i,
-    /["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)[\s\S]{0,250}?share_link/i,
-    /share_link[\s\S]{0,350}?["']id["']\s*:\s*(\d+)[\s\S]{0,100}?["']type["']\s*:\s*(\d)/i
-   ];
-   let id=null;for(const pattern of patterns){id=page.match(pattern);if(id)break}
-   if(!id){reason="ShowBox found the movie, but its detail page no longer exposes the expected share-link metadata.";continue}
-   const lr=await febFetch("https://www.showbox.media/index/share_link?id="+id[1]+"&type="+id[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+c.path}});
-   if(!lr.ok){reason="ShowBox matched the movie but share-link lookup returned HTTP "+lr.status+".";continue}
-   const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");
-   if(key){febboxCache.set(ck,{key,until:Date.now()+7200000});return key}
-   reason="ShowBox matched the movie but did not return a FEBBox share link.";
-  }
+  for(const c of candidates.slice(0,5)){const key=await inspectPage(c.path);if(key)return key}
  }
  throw new Error(reason);
 }
