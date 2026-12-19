@@ -38,7 +38,7 @@ async function febFindShare(title,year,type,altTitles=[]){
   ];
   let match=null;for(const pattern of patterns){match=page.match(pattern);if(match)break}
   if(!match){reason="ShowBox opened the title page, but its share-link metadata could not be read.";return null}
-  const lr=await febFetch("https://www.showbox.media/index/share_link?id="+match[1]+"&type="+match[2],{headers:{"x-requested-with":"XMLHttpHttpRequest","referer":"https://www.showbox.media"+path}});
+  const lr=await febFetch("https://www.showbox.media/index/share_link?id="+match[1]+"&type="+match[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+path}});
   if(!lr.ok){reason="ShowBox title page loaded, but share-link lookup returned HTTP "+lr.status+".";return null}
   const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");
   if(!key){reason="ShowBox title page did not return a FEBBox share link.";return null}
