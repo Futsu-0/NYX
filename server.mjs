@@ -121,6 +121,47 @@ async function pstreamResolve(body){
  return {source:"PStream",streams:out.slice(0,12)};
 }
 
+
+
+async function independentProviderResolve(body,provider){
+ const id=String(body.tmdbId||"").trim(),type=body.type==="tv"?"tv":"movie",season=Number(body.season)||null,episode=Number(body.episode)||null;
+ if(!/^\d{1,12}$/.test(id))throw Error("A valid TMDB ID is required.");
+ if(type==="tv"&&(!season||!episode))throw Error("Choose a season and episode first.");
+ const ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+ const getJson=async(url,headers={})=>{const r=await fetch(url,{headers:{"user-agent":ua,accept:"application/json, text/plain, */*",...headers},signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(provider+" returned HTTP "+r.status+".");return r.json()};
+ const validStream=(raw,quality,label,kind="file",headers={})=>{try{const u=new URL(raw);if(u.protocol!=="https:")return null;return {url:u.href,quality:String(quality||"Auto").toLowerCase()==="4k"?"4K":/2160|4k/i.test(String(quality))?"4K":/1080/i.test(String(quality))?"1080p":/720/i.test(String(quality))?"720p":/480/i.test(String(quality))?"480p":/360/i.test(String(quality))?"360p":"Auto",filename:String(label||provider),provider,type:kind,headers}}catch{return null}};
+ if(provider==="Vidlink"){
+  const enc=await getJson("https://enc-dec.app/api/enc-vidlink?text="+encodeURIComponent(id));
+  const encoded=String(enc?.result||"");if(!encoded)throw Error("Vidlink did not encode this TMDB ID.");
+  const path=type==="tv"?"/api/b/tv/"+encodeURIComponent(encoded)+"/"+season+"/"+episode+"?multiLang=0":"/api/b/movie/"+encodeURIComponent(encoded)+"?multiLang=0";
+  const d=await getJson("https://vidlink.pro"+path,{referer:"https://vidlink.pro/"});
+  const qualities=d?.stream?.qualities;if(!qualities||typeof qualities!=="object")throw Error("Vidlink returned no streams for this title.");
+  const streams=Object.entries(qualities).map(([q,v])=>v?.url?validStream(v.url,q,"Vidlink "+q,"file",{Referer:"https://vidlink.pro/"}):null).filter(Boolean);
+  if(!streams.length)throw Error("Vidlink returned no usable stream URLs.");
+  return {source:"Vidlink",streams};
+ }
+ if(provider==="Vixsrc"){
+  const base="https://vixsrc.to",headers={ "user-agent":ua,"accept":"application/json, text/javascript, */*; q=0.01","accept-language":"en-US,en;q=0.9","referer":base+"/","origin":base};
+  const api=type==="tv"?base+"/api/tv/"+id+"/"+season+"/"+episode:base+"/api/movie/"+id;
+  const data=await getJson(api,headers);if(!data?.src)throw Error("Vixsrc did not find this title.");
+  const embedUrl=new URL(data.src,base);if(embedUrl.origin!==base)throw Error("Vixsrc returned an unexpected embed host.");
+  const page=await fetch(embedUrl,{headers:{...headers,accept:"text/html,application/xhtml+xml,*/*"},signal:AbortSignal.timeout(12000)});
+  if(!page.ok)throw Error("Vixsrc embed returned HTTP "+page.status+".");
+  const html=await page.text(),token=html.match(/token["']\s*:\s*["']([^"']+)/)?.[1],expires=html.match(/expires["']\s*:\s*["']([^"']+)/)?.[1],playlist=html.match(/url\s*:\s*["']([^"']+)/)?.[1];
+  if(!token||!expires||!playlist||Number(expires)*1000-60000<Date.now())throw Error("Vixsrc returned an expired or incomplete stream token.");
+  const master=new URL(playlist,base);master.searchParams.set("token",token);master.searchParams.set("expires",expires);master.searchParams.set("h","1");
+  if(master.protocol!=="https:")throw Error("Vixsrc returned an insecure playlist URL.");
+  const manifest=await fetch(master,{headers:{...headers,referer:api},signal:AbortSignal.timeout(12000)});
+  if(!manifest.ok)throw Error("Vixsrc playlist returned HTTP "+manifest.status+".");
+  const text=await manifest.text(),resolutions=[...text.matchAll(/#EXT-X-STREAM-INF:[^\n]*RESOLUTION=\d+x(\d+)/g)].map(m=>Number(m[1])).filter(Number.isFinite),best=Math.max(0,...resolutions);
+  if(!best)throw Error("Vixsrc did not return a readable HLS quality playlist.");
+  const stream=validStream(master.href,best+"p","Vixsrc "+best+"p","hls",{"Referer":api,"User-Agent":ua});
+  if(!stream)throw Error("Vixsrc returned an invalid playlist URL.");
+  return {source:"Vixsrc",streams:[stream]};
+ }
+ throw Error("Unknown independent provider.");
+}
+
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
 
 function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
@@ -168,6 +209,18 @@ const server = http.createServer(async (req, res) => {
     if(b&&now-b.startedAt<60000&&b.count>=18)return send(res,429,{error:"Too many PStream requests. Wait a moment and try again."});
     if(!b||now-b.startedAt>=60000)febboxPlaybackBuckets.set(key,{startedAt:now,count:1});else b.count++;
     try{return send(res,200,await pstreamResolve(await readJsonBody(req,4000)))}catch(error){return send(res,502,{error:error?.message||"PStream could not resolve this title."})}
+  }
+
+
+  if (req.method === "POST" && url.pathname === "/api/providers/resolve") {
+    const ip=req.socket.remoteAddress||"unknown",now=Date.now(),key="independent:"+ip,b=febboxPlaybackBuckets.get(key);
+    if(b&&now-b.startedAt<60000&&b.count>=30)return send(res,429,{error:"Too many provider requests. Wait a moment and try again."});
+    if(!b||now-b.startedAt>=60000)febboxPlaybackBuckets.set(key,{startedAt:now,count:1});else b.count++;
+    try {
+      const body=await readJsonBody(req,5000),provider=String(body.provider||"");
+      if(!["Vidlink","Vixsrc"].includes(provider))return send(res,400,{error:"Unsupported provider."});
+      return send(res,200,await independentProviderResolve(body,provider));
+    } catch(error) { return send(res,502,{error:error?.message||"Provider could not resolve this title."}); }
   }
 
   if (req.method === "POST" && url.pathname === "/api/febbox/resolve") {
