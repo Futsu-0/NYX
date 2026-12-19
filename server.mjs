@@ -105,7 +105,7 @@ async function pstreamResolve(body){
  const r=await fetch(endpoint,{headers:{accept:"pstream.org",origin:"https://pstream.mov",referer:"https://pstream.mov/media/tmdb-"+type+"-"+imdb,region:"Asia","user-agent":FEB_UA},signal:AbortSignal.timeout(18000)});
  if(!r.ok)throw Error("PStream returned HTTP "+r.status+".");
  const d=await r.json(),out=[];
- const add=(url,q,label)=>{try{const u=new URL(url);if(u.protocol==="https:"&&/\\.(mp4|m4v|webm)(\\?|$)/i.test(u.pathname+u.search))out.push({url:u.href,quality:String(q||"Auto").replace(/2160|4k/i,"4K").replace(/1080/i,"1080p").replace(/720/i,"720p").replace(/480/i,"480p"),filename:String(label||d.name||"PStream")})}catch{}};
+ const add=(url,q,label)=>{try{const u=new URL(url);if(u.protocol==="https:"&&/\\.(mp4|m4v|webm)(\\?|$)/i.test(u.pathname+u.search))out.push({url:u.href,quality:(/2160|4k/i.test(String(q))?"4K":/1080/i.test(String(q))?"1080p":/720/i.test(String(q))?"720p":/480/i.test(String(q))?"480p":/360/i.test(String(q))?"360p":"Auto"),filename:String(label||d.name||"PStream")})}catch{}};
  if(d?.streams&&typeof d.streams==="object"){for(const [q,url] of Object.entries(d.streams))if(typeof url==="string")add(url,q,d.name)}
  else if(Array.isArray(d?.sources)){for(const x of d.sources)add(x.url,x.quality,d.name)}
  else if(Array.isArray(d?.data)){for(const x of d.data)add(x.url||x.file,x.quality||x.label,d.name)}
