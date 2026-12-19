@@ -1565,3 +1565,35 @@ body>button.back-button:not(.playback-back).scroll-away{opacity:0!important;visi
  #app .febbox-native-player .febbox-player-caption{align-items:flex-start!important;flex-direction:column!important;gap:8px!important;padding:16px 2px 8px!important}
  #app .febbox-native-player .febbox-player-caption h1{font-size:22px!important}
 }
+
+
+/* FEBBox is an in-flow page, not the fixed full-screen iframe shell.
+   The global #app:has(.playback-page) rule otherwise clips the lower part of the video. */
+#app:has(.playback-page.febbox-playback-page){
+ position:relative!important;inset:auto!important;z-index:auto!important;
+ width:100%!important;height:auto!important;min-height:100vh!important;
+ max-width:none!important;margin:0!important;padding:0!important;
+ overflow:visible!important;transform:none!important;contain:none!important;
+}
+#app .playback-page.febbox-playback-page{
+ position:relative!important;inset:auto!important;z-index:auto!important;
+ display:block!important;width:100%!important;height:auto!important;
+ min-height:calc(100vh - 74px)!important;margin:0!important;
+ padding:26px 0 64px!important;overflow:visible!important;
+}
+#app .playback-page.febbox-playback-page>.febbox-native-player{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:min(1120px,calc(100% - 48px))!important;height:auto!important;
+ min-height:0!important;margin:18px auto 0!important;overflow:visible!important;
+}
+#app .febbox-native-player .febbox-video-stage{
+ display:block!important;position:relative!important;width:100%!important;
+ height:auto!important;min-height:0!important;aspect-ratio:16/9!important;
+}
+#app .febbox-native-player .febbox-video-stage>video{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+}
+@media(max-width:760px){
+ #app .playback-page.febbox-playback-page{padding:12px 0 42px!important}
+ #app .playback-page.febbox-playback-page>.febbox-native-player{width:calc(100% - 24px)!important}
+}
