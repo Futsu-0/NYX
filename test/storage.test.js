@@ -44,3 +44,15 @@ test("signing out resets the device avatar so another account cannot inherit it"
   assert.equal(storage.readAvatar(),"avatar-01");
   assert.equal(memory.getItem("nyx.avatar.custom.v1"),null);
 });
+
+test("clearing account data removes watchlist, history and custom avatar",()=>{
+  memory.data.clear();
+  storage.toggleSaved({id:11,media_type:"movie",title:"Private title"});
+  storage.saveProgress({id:12,media_type:"tv",title:"Private series"},{position:10,duration:100,started:true});
+  storage.setCustomAvatar("https://example.com/private.gif");
+  storage.clearAccountData();
+  assert.deepEqual(storage.readWatchlist(),[]);
+  assert.deepEqual(storage.readHistory(),[]);
+  assert.equal(storage.readAvatar(),"avatar-01");
+  assert.equal(memory.getItem("nyx.avatar.custom.v1"),null);
+});
