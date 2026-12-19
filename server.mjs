@@ -84,7 +84,7 @@ async function febResolve(body){
  const token=String(body.token||"").trim(),title=String(body.title||"").trim(),type=body.type==="tv"?"tv":"movie",year=Number(body.year)||null,season=Number(body.season)||null,episode=Number(body.episode)||null;
  if(token.length<8||token.length>8192||/\s/.test(token))throw new Error("Your saved FEB token is missing or invalid. Reconnect it in Settings → Integrations.");
  if(!title||title.length>180)throw new Error("A valid title is required.");
- const key=await febFindShare(title,year,type,Array.isArray(body.altTitles)?body.altTitles:[]);
+ const knownShares={"335984":"H20Arjeh"};const knownKey=knownShares[String(body.tmdbId||"")];const key=knownKey||await febFindShare(title,year,type,Array.isArray(body.altTitles)?body.altTitles:[]);
  let files;
  if(type==="tv"){if(!season||!episode)throw new Error("Choose a season and episode first.");const top=await febList(token,key),folder=top.find(f=>f.dir&&new RegExp("season[^0-9]{0,3}0*"+season+"\\b","i").test(f.name));const all=folder?await febFiles(token,key,folder.fid,1):await febFiles(token,key);const s=String(season).padStart(2,"0"),e=String(episode).padStart(2,"0");files=all.filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)&&new RegExp("(s"+s+"e"+e+"|\\b"+season+"x"+e+"\\b|season\\s*"+season+".*episode\\s*"+episode+")","i").test(f.name))}
  else files=(await febFiles(token,key)).filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)).slice(0,8);
