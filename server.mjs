@@ -162,6 +162,43 @@ async function independentProviderResolve(body,provider){
  throw Error("Unknown independent provider.");
 }
 
+
+
+function videasyDecrypt(payload,seed,secondKey){
+ const MAGIC=[109,118,109,49],TABLE=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580];
+ const u=x=>x>>>0,m=(a,b)=>Math.imul(a,b)>>>0,rot=(x,n)=>{x>>>=0;n&=31;return n===0?x:((x<<n)|(x>>>(32-n)))>>>0};
+ const hash=x=>{x=u(x);x^=x>>>16;x=m(x,2246822507);x^=x>>>13;x=m(x,3266489909);x^=x>>>16;return u(x)};
+ let h=2166136261;for(let i=0;i<seed.length;i++)h=m(h^seed.charCodeAt(i),16777619);h=hash(h);
+ let a=u(hash(h^hash(u((Number(secondKey)>>>0)^2654435769)))),S=new Array(61);
+ for(let i=0;i<8;i++){if((i*(i+1)&1)===0){const idx=a%61;a=rot(a+u(2654435769),7+(7&i));S[idx]=u(a^hash(a));a=hash(u(a+idx))}else S[i]=TABLE[15&i]}
+ let acc=u(hash(2779096485^a));const bytes=Buffer.from(payload.replace(/-/g,"+").replace(/_/g,"/").padEnd(4*Math.ceil(payload.length/4),"="),"base64");
+ for(let i=0,ctr=0;i<bytes.length;ctr++){const n=acc%61,inSet=0-Number(n in S),d=S[n]>>>0,x=u(d^m(2654435769,ctr+1)),y=u((acc^x)|(acc&x&inSet)),next=hash(u(rot(u(y+acc),31&n)^rot(acc,31&Math.imul(n,7))+2654435769));S[n]=next;acc=next;const b=next;bytes[i++]^=b&255;if(i<bytes.length)bytes[i++]^=(b>>>8)&255;if(i<bytes.length)bytes[i++]^=(b>>>16)&255;if(i<bytes.length)bytes[i++]^=(b>>>24)&255}
+ for(let i=0;i<MAGIC.length;i++)if(bytes[i]!==MAGIC[i])throw Error("Videasy returned an unreadable source response.");
+ return bytes.subarray(MAGIC.length).toString("utf8");
+}
+async function videasyResolve(body){
+ const id=String(body.tmdbId||"").trim(),type=body.type==="tv"?"tv":"movie",season=Number(body.season)||null,episode=Number(body.episode)||null;
+ if(!/^\d{1,12}$/.test(id))throw Error("A valid TMDB ID is required.");
+ if(type==="tv"&&(!season||!episode))throw Error("Choose a season and episode first.");
+ if(!TMDB_API_KEY)throw Error("Videasy requires the TMDB API key configured by NYX.");
+ const tmdbUrl=new URL("https://api.themoviedb.org/3/"+type+"/"+id);tmdbUrl.searchParams.set("api_key",TMDB_API_KEY);tmdbUrl.searchParams.set("append_to_response","external_ids");
+ const detailsRes=await fetch(tmdbUrl,{headers:{accept:"application/json"},signal:AbortSignal.timeout(10000)});if(!detailsRes.ok)throw Error("TMDB could not load title metadata for Videasy.");
+ const details=await detailsRes.json(),title=details.title||details.name||"",year=(details.release_date||details.first_air_date||"").slice(0,4),imdb=details.external_ids?.imdb_id||"";
+ if(!title)throw Error("TMDB returned no title for Videasy.");
+ const base="https://api.speedracelight.com",headers={"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36","accept":"application/json, text/plain, */*","origin":"https://player.videasy.net","referer":"https://player.videasy.net/"};
+ const seedRes=await fetch(base+"/seed?mediaId="+encodeURIComponent(id),{headers,signal:AbortSignal.timeout(10000)});if(!seedRes.ok)throw Error("Videasy seed service returned HTTP "+seedRes.status+".");
+ const seedData=await seedRes.json(),seed=String(seedData.seed||"");if(!seed)throw Error("Videasy did not provide a source seed.");
+ const servers=[["CDN","cdn"],["LaMovie","lamovie"],...(type==="movie"?[["Meine","meine"]]:[])],out=[],seen=new Set();
+ await Promise.all(servers.map(async([name,path])=>{
+  const u=new URL(base+"/"+path+"/sources-with-title");u.searchParams.set("title",title);u.searchParams.set("mediaType",type==="tv"?"TV Series":"Movie");u.searchParams.set("year",year);u.searchParams.set("tmdbId",id);u.searchParams.set("imdbId",imdb);if(type==="tv"){u.searchParams.set("seasonId",String(season));u.searchParams.set("episodeId",String(episode))}u.searchParams.set("enc","2");u.searchParams.set("seed",seed);
+  try{const r=await fetch(u,{headers,signal:AbortSignal.timeout(10000)});if(!r.ok)return;const raw=await r.text();if(raw.length<20||raw.startsWith("<"))return;const parsed=JSON.parse(videasyDecrypt(raw,seed,id));if(!Array.isArray(parsed.sources))return;
+   for(const source of parsed.sources){if(!source?.url||seen.has(source.url))continue;let stream;try{const link=new URL(source.url);if(link.protocol!=="https:")continue;stream={url:link.href,quality:/2160|4k/i.test(String(source.quality))?"4K":/1080/i.test(String(source.quality))?"1080p":/720/i.test(String(source.quality))?"720p":/480/i.test(String(source.quality))?"480p":"Auto",filename:"Videasy "+name,provider:"Videasy",type:/\.m3u8(?:$|\?)/i.test(link.href)?"hls":"file",headers:{"Referer":"https://player.videasy.net/","Origin":"https://player.videasy.net"}}}catch{continue}seen.add(source.url);out.push(stream)}
+  }catch{}
+ }));
+ if(!out.length)throw Error("Videasy returned no playable sources for this title.");
+ return {source:"Videasy",streams:out};
+}
+
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
 
 function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
@@ -218,8 +255,8 @@ const server = http.createServer(async (req, res) => {
     if(!b||now-b.startedAt>=60000)febboxPlaybackBuckets.set(key,{startedAt:now,count:1});else b.count++;
     try {
       const body=await readJsonBody(req,5000),provider=String(body.provider||"");
-      if(!["Vidlink","Vixsrc"].includes(provider))return send(res,400,{error:"Unsupported provider."});
-      return send(res,200,await independentProviderResolve(body,provider));
+      if(!["Vidlink","Vixsrc","Videasy"].includes(provider))return send(res,400,{error:"Unsupported provider."});
+      return send(res,200,provider==="Videasy"?await videasyResolve(body):await independentProviderResolve(body,provider));
     } catch(error) { return send(res,502,{error:error?.message||"Provider could not resolve this title."}); }
   }
 
