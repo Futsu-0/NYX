@@ -14,6 +14,7 @@ const febboxBuckets = new Map();
 
 const febboxPlaybackBuckets = new Map();
 const febboxCache = new Map();
+let showboxCooldownUntil = 0;
 const FEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 const febSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function febNorm(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g," ").trim()}
@@ -23,13 +24,16 @@ async function febFetch(url,options={}){return fetch(url,{...options,signal:Abor
 async function febApi(path,token,shareKey,params={}){const u=new URL("https://www.febbox.com"+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await febFetch(u,{headers:{"cookie":"ui="+token,"x-requested-with":"XMLHttpRequest","referer":shareKey?"https://www.febbox.com/share/"+shareKey:"https://www.febbox.com/console","accept":"application/json, text/javascript, */*; q=0.01"}});if(!r.ok)throw new Error(r.status===401||r.status===403?"FEB rejected the saved token. Reconnect it in Settings → Integrations.":"FEB returned an error while resolving this video.");return r.json()}
 function febShareKey(link){try{const u=new URL(link);if(!u.hostname.endsWith("febbox.com"))return null;return u.pathname.split("/").filter(Boolean).pop()||null}catch{return null}}
 async function febFindShare(title,year,type,altTitles=[]){
+ const now=Date.now(),cooldownKey="showbox-failure:"+type+":"+febNorm(title)+":"+year,cachedFailure=febboxCache.get(cooldownKey);
+ if(showboxCooldownUntil>now)throw new Error("ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for a few minutes; try again later.");
+ if(cachedFailure&&cachedFailure.until>now)throw new Error(cachedFailure.message);
  const queries=[...new Set([title,...altTitles].map(v=>String(v||"").trim()).filter(Boolean))];
  const cacheKey="share:"+type+":"+febNorm(title)+":"+year,old=febboxCache.get(cacheKey);
  if(old&&old.until>Date.now())return old.key;
  let reason="ShowBox did not return a matching FEBBox share.";
  const inspectPage=async path=>{
   const dr=await febFetch("https://www.showbox.media"+path);
-  if(!dr.ok){reason="ShowBox title page returned HTTP "+dr.status+".";return null}
+  if(!dr.ok){reason="ShowBox title page returned HTTP "+dr.status+".";if(dr.status===429){showboxCooldownUntil=Date.now()+10*60*1000;febboxCache.set(cooldownKey,{message:"ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.",until:showboxCooldownUntil});}return null}
   const page=await dr.text();
   const patterns=[
    /url\s*:\s*["']\/index\/share_link["'][\s\S]{0,500}?data\s*:\s*\{[\s\S]{0,180}?["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)/i,
@@ -39,7 +43,7 @@ async function febFindShare(title,year,type,altTitles=[]){
   let match=null;for(const pattern of patterns){match=page.match(pattern);if(match)break}
   if(!match){reason="ShowBox opened the title page, but its share-link metadata could not be read.";return null}
   const lr=await febFetch("https://www.showbox.media/index/share_link?id="+match[1]+"&type="+match[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+path}});
-  if(!lr.ok){reason="ShowBox title page loaded, but share-link lookup returned HTTP "+lr.status+".";return null}
+  if(!lr.ok){reason="ShowBox title page loaded, but share-link lookup returned HTTP "+lr.status+".";if(lr.status===429){showboxCooldownUntil=Date.now()+10*60*1000;febboxCache.set(cooldownKey,{message:"ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.",until:showboxCooldownUntil});}return null}
   const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");
   if(!key){reason="ShowBox title page did not return a FEBBox share link.";return null}
   febboxCache.set(cacheKey,{key,until:Date.now()+7200000});return key;
@@ -51,13 +55,13 @@ async function febFindShare(title,year,type,altTitles=[]){
   const slug=febNorm(query).replace(/\s+/g,"-");
   if(!slug||!year)continue;
   const direct="/"+kind+"/"+prefix+"-"+slug+"-"+year;
-  const key=await inspectPage(direct);if(key)return key;
+  const key=await inspectPage(direct);if(key)return key;if(showboxCooldownUntil>Date.now())throw new Error("ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.");
  }
  // Search is only a fallback when a direct title page cannot be resolved.
  for(const query of queries){
   const su=new URL("https://www.showbox.media/search");su.searchParams.set("keyword",query);
   let sr;try{sr=await febFetch(su,{headers:{referer:"https://www.showbox.media/"}})}catch(error){reason="Could not reach ShowBox search ("+String(error?.name||"network error")+").";continue}
-  if(!sr.ok){reason="ShowBox search returned HTTP "+sr.status+".";continue}
+  if(!sr.ok){reason="ShowBox search returned HTTP "+sr.status+".";if(sr.status===429){showboxCooldownUntil=Date.now()+10*60*1000;const message="ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.";febboxCache.set(cooldownKey,{message,until:showboxCooldownUntil});throw new Error(message)}continue}
   const html=await sr.text(),seen=new Set(),candidates=[];
   const re=/<a\b[^>]*?href\s*=\s*(["'])(.*?)\1[^>]*>/gi;let m;
   while((m=re.exec(html))!==null){
@@ -72,7 +76,7 @@ async function febFindShare(title,year,type,altTitles=[]){
   }
   candidates.sort((a,b)=>b.score-a.score);
   if(!candidates.length){reason="ShowBox search loaded, but its results contained no confident "+type+" match.";continue}
-  for(const c of candidates.slice(0,5)){const key=await inspectPage(c.path);if(key)return key}
+  for(const c of candidates.slice(0,5)){const key=await inspectPage(c.path);if(key)return key;if(showboxCooldownUntil>Date.now())throw new Error("ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.");}
  }
  throw new Error(reason);
 }
