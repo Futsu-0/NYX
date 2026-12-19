@@ -235,23 +235,37 @@ async function playback(type,id){
    setPage('<main class="playback-page playback-choice-page"><section class="playback-choice"><span class="eyebrow">ONE MORE STEP</span><h1>Choose an episode</h1><p>Pick a season and episode on the title page before starting playback.</p><a class="button" href="#title/tv/'+encodeURIComponent(id)+'">Back to episodes</a></section></main>',"Choose episode",navId);
    return;
   }
-  const providerNames={ovidads:"0VidAds",vidqueen:"VidQueen",vidy:"Vidy",vidnest:"VidNest",viduki:"Viduki · API 1",febbox:"FEBBox · NYX"};
+  const providerNames={ovidads:"0VidAds",vidqueen:"VidQueen",vidy:"Vidy",vidnest:"VidNest",viduki:"Viduki · API 1",stremio:"Stremio addons"};
   const storedProvider=localStorage.getItem("nyx.player.provider");
   const selectedProvider=Object.prototype.hasOwnProperty.call(providerNames,storedProvider)?storedProvider:"ovidads";
   const episodePath="/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
   const movie=type==="movie",baseId=encodeURIComponent(id);
   let providerUrl="";
 
-  if(selectedProvider==="febbox"){
-   const token=localStorage.getItem("nyx.febbox.ui.v1");
-   const streamSets={},providerLabels={febbox:"FEBBox",vidlink:"Vidlink",vixsrc:"Vixsrc",videasy:"Videasy",pstream:"PStream"};
-   if(token){
-    try{const response=await fetch("/api/febbox/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,tmdbId:x.id,title:name,altTitles:[x.original_title,x.original_name].filter(Boolean),year:Number(yearOf(x))||null,type,season:selectedSeason,episode:selectedEpisode})});const data=await response.json();if(response.ok&&Array.isArray(data.streams)&&data.streams.length)streamSets.febbox=data.streams;else console.info("FEBBox unavailable for this title:",data.error||"No streams returned")}catch(error){console.info("FEBBox unavailable:",error?.message||error)}
+  if(selectedProvider==="stremio"){
+   const addons=readStremioAddons(),streamSets={},providerLabels={};
+   addons.forEach(addon=>{providerLabels[addon.id]=addon.name});
+   let imdbId="";
+   try{const externalIds=await tmdb("/"+type+"/"+encodeURIComponent(x.id)+"/external_ids");imdbId=String(externalIds.imdb_id||"")}catch{}
+   if(/^tt\d{5,12}$/.test(imdbId)){
+    await Promise.all(addons.map(async addon=>{
+     try{
+      const response=await fetch("/api/stremio/streams",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({addonUrl:addon.url,type,imdbId,season:selectedSeason,episode:selectedEpisode})});
+      const data=await response.json();
+      if(response.ok&&Array.isArray(data.streams)){
+       const probe=document.createElement("video");
+       streamSets[addon.id]=data.streams.filter(stream=>{
+        if(stream.type==="hls")return true;
+        if(stream.mime==="video/webm")return probe.canPlayType("video/webm")!=="";
+        return probe.canPlayType("video/mp4")!=="";
+       }).map(stream=>({...stream,provider:addon.name+" · "+(stream.provider||"source")}));
+      }else console.info(addon.name+" unavailable:",data.error||"No browser-compatible streams.");
+     }catch(error){console.info(addon.name+" unavailable:",error?.message||error)}
+    }));
    }
-   await Promise.all(["Vidlink","Vixsrc","Videasy"].map(async provider=>{try{const response=await fetch("/api/providers/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({provider,tmdbId:x.id,type,season:selectedSeason,episode:selectedEpisode})});const data=await response.json();if(response.ok&&Array.isArray(data.streams)&&data.streams.length)streamSets[provider.toLowerCase()]=data.streams;else console.info(provider+" unavailable for this title:",data.error||"No streams returned")}catch(error){console.info(provider+" unavailable:",error?.message||error)}}));
    if(navId!==navigationSequence)return;
-   let activeProvider=streamSets.febbox?"febbox":streamSets.vidlink?"vidlink":streamSets.vixsrc?"vixsrc":streamSets.videasy?"videasy":"";
-   if(!activeProvider)throw new Error("FEBBox, Vidlink, Vixsrc and Videasy could not find a playable stream for this title. Check the browser console for provider-specific results.");
+   const providerOrder=addons.map(addon=>addon.id);
+   let activeProvider=providerOrder.find(key=>streamSets[key]?.length)||providerOrder[0]||"";
    let streams=streamSets[activeProvider];let preferred=streams.find(s=>s.quality==="720p")||streams.find(s=>s.quality==="1080p")||streams[0];const poster=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"";
    const providerOrder=["febbox","vidlink","vixsrc","videasy","pstream"];const providerOptions=providerOrder.map(key=>{const available=Array.isArray(streamSets[key])&&streamSets[key].length;return '<option value="'+key+'" '+(key===activeProvider?"selected ":"")+(available?"":"disabled")+' >'+providerLabels[key]+(available?"":" · unavailable")+'</option>'}).join("");
    const options=streams.map((s,i)=>'<option value="'+i+'" '+(s===preferred?"selected":"")+'>'+esc(s.quality)+' · '+esc(s.filename||name)+'</option>').join("");
