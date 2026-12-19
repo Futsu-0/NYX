@@ -296,23 +296,6 @@ async function playback(type,id){
    if(preferred)startStream(preferred,false);
    else{loadingEl.classList.remove("is-hidden");loadingEl.querySelector("strong").textContent="No compatible streams found";loadingEl.querySelector("small").textContent=addons.length?"Try another connected addon or check its configuration.":"Connect PenguPlay or HdHub in Settings → Integrations.";status.textContent="NO SOURCES"}
    trackWatch({...x,media_type:type,genre_ids:(x.genres||[]).map(g=>g.id)},type==="tv"?selectedSeason:null,type==="tv"?selectedEpisode:null,(x.runtime||x.episode_run_time?.[0]||45)*60);
-   try{
-    const externalIds=await tmdb("/"+type+"/"+encodeURIComponent(x.id)+"/external_ids");
-    const imdbId=String(externalIds.imdb_id||"");
-    if(!/^tt\d+$/.test(imdbId))throw new Error("TMDB has no IMDb ID for this title.");
-    const pr=await fetch("/api/pstream/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({tmdbId:x.id,imdbId,type,season:selectedSeason,episode:selectedEpisode})});
-    const pd=await pr.json();if(navId!==navigationSequence)return;
-    if(pr.ok&&Array.isArray(pd.streams)&&pd.streams.length){
-     streamSets.pstream=pd.streams.map(s=>({...s,provider:"PStream"}));
-     const pstreamOption=providerPick.querySelector('option[value="pstream"]');if(pstreamOption){pstreamOption.disabled=false;pstreamOption.textContent="PStream"}
-    }else{
-     const option=providerPick.querySelector('option[value="pstream"]');if(option){option.textContent="PStream · unavailable";option.disabled=true}
-     console.info("PStream unavailable for this title:",pd.error||"No streams returned");
-    }
-   }catch(error){
-    if(navId===navigationSequence){const option=providerPick.querySelector('option[value="pstream"]');if(option){option.textContent="PStream · unavailable";option.disabled=true}}
-    console.info("PStream unavailable for this title:",error?.message||error)
-   }
    return;
   }
   switch(selectedProvider){
