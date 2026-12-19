@@ -29,7 +29,7 @@ async function syncUserData(client,user){
  userSyncState={userId:user.id,promise};return promise;
 }
 function syncNow(user=activeUser){
- if(!user?.id||activeUser?.id!==user.id)return Promise.resolve();
+ if(!user?.id||activeUser?.id!==user.id||syncedUserId!==user.id)return Promise.resolve();
  syncQueue=syncQueue.catch(()=>{}).then(async()=>{
   if(activeUser?.id!==user.id)return;
   const client=await getClient();if(!client||activeUser?.id!==user.id)return;
