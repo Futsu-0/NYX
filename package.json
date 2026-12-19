@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check account.js && node --check api.js && node --check storage.js && node --check server.mjs",
+    "check": "node --check app.js && node --check account.js && node --check api.js && node --check storage.js && node --check server.mjs && node --check cloudflare/worker.js",
     "test": "node --test",
     "server": "node server.mjs",
     "start": "node server.mjs"
