@@ -1435,7 +1435,7 @@ body:has(.playback-page) .topbar,body:has(.playback-page) .back-button{display:n
 .integration-card-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .integration-card-head strong{font-size:17px}.integration-card-head p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
 .integration-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;font-size:23px;font-weight:850}
-.febbox-mark{background:linear-gradient(145deg,#ffcf6b,#ff824b);color:#26170b}.trakt-mark{background:#ed1c24;color:#fff}
+.febbox-mark{background:linear-gradient(145deg,#ffcf6b,#ff824b);color:#26170b}
 .integration-card>label{font-size:12px;font-weight:750;color:var(--text)}
 .integration-input-row{display:flex;gap:9px;align-items:center}
 .integration-input-row input{flex:1;min-width:0;height:43px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2);color:var(--text);font:inherit;font-size:13px}
