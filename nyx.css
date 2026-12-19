@@ -1644,3 +1644,14 @@ body>button.back-button:not(.playback-back).scroll-away{opacity:0!important;visi
 #app .febbox-native-player .febbox-provider-label,#app .febbox-native-player .febbox-provider-label select{position:relative;z-index:13!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 #app .febbox-native-player .febbox-provider-label select{min-width:132px!important}
 #app .febbox-native-player .febbox-loading{z-index:2!important}
+
+
+/* Personal Stremio addon connections */
+.stremio-integrations{display:grid;gap:16px;margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08)}
+.stremio-addon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stremio-addon-card{min-width:0}
+.stremio-addon-card>label{display:block;margin:12px 0 7px;color:#aeb2bd;font-size:11px;font-weight:700}
+.stremio-addon-card .integration-input-row{display:flex;gap:8px}
+.stremio-addon-card .integration-input-row input{min-width:0;flex:1}
+.integration-help{margin:0;color:#8f93a0;font-size:11px;line-height:1.6}
+@media(max-width:760px){.stremio-addon-grid{grid-template-columns:1fr}}
