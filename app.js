@@ -246,13 +246,13 @@ async function playback(type,id){
     const pd=await pr.json();if(navId!==navigationSequence)return;
     if(pr.ok&&Array.isArray(pd.streams)&&pd.streams.length){
      streamSets.pstream=pd.streams.map(s=>({...s,provider:"PStream"}));
-     providerPick.insertAdjacentHTML("beforeend",'<option value="pstream">PStream</option>');
+     const pstreamOption=providerPick.querySelector('option[value="pstream"]');if(pstreamOption){pstreamOption.disabled=false;pstreamOption.textContent="PStream"}
     }else{
-     const option=document.createElement("option");option.value="pstream";option.textContent="PStream · unavailable";option.disabled=true;providerPick.append(option);
+     const option=providerPick.querySelector('option[value="pstream"]');if(option){option.textContent="PStream · unavailable";option.disabled=true}
      console.info("PStream unavailable for this title:",pd.error||"No streams returned");
     }
    }catch(error){
-    if(navId===navigationSequence){const option=document.createElement("option");option.value="pstream";option.textContent="PStream · unavailable";option.disabled=true;providerPick.append(option)}
+    if(navId===navigationSequence){const option=providerPick.querySelector('option[value="pstream"]');if(option){option.textContent="PStream · unavailable";option.disabled=true}}
     console.info("PStream unavailable for this title:",error?.message||error)
    }
    return;
