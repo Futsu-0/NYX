@@ -22,14 +22,46 @@ function febDecode(s){return String(s||"").replace(/&amp;/g,"&").replace(/&#39;|
 async function febFetch(url,options={}){return fetch(url,{...options,signal:AbortSignal.timeout(16000),headers:{"user-agent":FEB_UA,accept:"*/*",...(options.headers||{})}})}
 async function febApi(path,token,shareKey,params={}){const u=new URL("https://www.febbox.com"+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await febFetch(u,{headers:{"cookie":"ui="+token,"x-requested-with":"XMLHttpRequest","referer":shareKey?"https://www.febbox.com/share/"+shareKey:"https://www.febbox.com/console","accept":"application/json, text/javascript, */*; q=0.01"}});if(!r.ok)throw new Error(r.status===401||r.status===403?"FEB rejected the saved token. Reconnect it in Settings → Integrations.":"FEB returned an error while resolving this video.");return r.json()}
 function febShareKey(link){try{const u=new URL(link);if(!u.hostname.endsWith("febbox.com"))return null;return u.pathname.split("/").filter(Boolean).pop()||null}catch{return null}}
-async function febFindShare(title,year,type){
- const ck="share:"+type+":"+febNorm(title)+":"+year,old=febboxCache.get(ck);if(old&&old.until>Date.now())return old.key;
- const su=new URL("https://www.showbox.media/search");su.searchParams.set("keyword",title);const sr=await febFetch(su);if(!sr.ok)return null;const html=await sr.text(),seen=new Set(),candidates=[];
- const re=/<a\b[^>]*href=["'](\/(?:movie|tv)\/(?:m|t)-[^"'#?]+-\d{4})["'][^>]*>/gi;let m;
- while((m=re.exec(html))!==null){const path=febDecode(m[1]);if(seen.has(path))continue;seen.add(path);const bits=path.match(/^\/(movie|tv)\/(?:m|t)-(.+)-(\d{4})$/);if(!bits)continue;if((bits[1]==="tv"?"tv":"movie")!==type)continue;let score=febScore(title,bits[2].replace(/-/g," "));const cy=Number(bits[3]);if(year&&cy){const diff=Math.abs(year-cy);score+=diff===0?.15:diff===1?-.05:-.35}if(score>=.72)candidates.push({path,score})}
- candidates.sort((a,b)=>b.score-a.score);
- for(const c of candidates.slice(0,4)){const dr=await febFetch("https://www.showbox.media"+c.path);if(!dr.ok)continue;const page=await dr.text();const id=page.match(/url:\s*'\/index\/share_link'[\s\S]{0,160}?data:\s*\{\s*'id':\s*(\d+)\s*,\s*'type':\s*(\d)\s*\}/);if(!id)continue;const lr=await febFetch("https://www.showbox.media/index/share_link?id="+id[1]+"&type="+id[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+c.path}});if(!lr.ok)continue;const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");if(key){febboxCache.set(ck,{key,until:Date.now()+7200000});return key}}
- return null;
+async function febFindShare(title,year,type,altTitles=[]){
+ const queries=[...new Set([title,...altTitles].map(v=>String(v||"").trim()).filter(Boolean))];
+ let reason="ShowBox returned no matching movie links.";
+ for(const query of queries){
+  const ck="share:"+type+":"+febNorm(query)+":"+year,old=febboxCache.get(ck);if(old&&old.until>Date.now())return old.key;
+  const su=new URL("https://www.showbox.media/search");su.searchParams.set("keyword",query);
+  let sr;try{sr=await febFetch(su)}catch(error){reason="Could not reach ShowBox search ("+String(error?.name||"network error")+").";continue}
+  if(!sr.ok){reason="ShowBox search returned HTTP "+sr.status+".";continue}
+  const html=await sr.text(),seen=new Set(),candidates=[];
+  const re=/<a\b[^>]*?href\s*=\s*(["'])(.*?)\1[^>]*>/gi;let m;
+  while((m=re.exec(html))!==null){
+   let path=febDecode(m[2]);
+   try{const u=new URL(path,"https://www.showbox.media");if(u.hostname!=="www.showbox.media")continue;path=u.pathname}catch{continue}
+   const bits=path.match(/^\/(movie|tv)\/(?:m|t)-(.+?)-(\d{4})\/?$/i);if(!bits)continue;
+   path=path.replace(/\/$/,"");if(seen.has(path))continue;seen.add(path);
+   if((bits[1].toLowerCase()==="tv"?"tv":"movie")!==type)continue;
+   let score=febScore(query,bits[2].replace(/-/g," "));const cy=Number(bits[3]);
+   if(year&&cy){const diff=Math.abs(year-cy);score+=diff===0?.15:diff===1?-.05:-.35}
+   if(score>=.72)candidates.push({path,score});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  if(!candidates.length){reason="ShowBox search loaded, but its results contained no confident "+type+" match.";continue}
+  for(const c of candidates.slice(0,5)){
+   const dr=await febFetch("https://www.showbox.media"+c.path);if(!dr.ok){reason="ShowBox matched the title but its detail page returned HTTP "+dr.status+".";continue}
+   const page=await dr.text();
+   const patterns=[
+    /url\s*:\s*["']\/index\/share_link["'][\s\S]{0,500}?data\s*:\s*\{[\s\S]{0,180}?["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)/i,
+    /["']id["']\s*:\s*(\d+)\s*,\s*["']type["']\s*:\s*(\d)[\s\S]{0,250}?share_link/i,
+    /share_link[\s\S]{0,350}?["']id["']\s*:\s*(\d+)[\s\S]{0,100}?["']type["']\s*:\s*(\d)/i
+   ];
+   let id=null;for(const pattern of patterns){id=page.match(pattern);if(id)break}
+   if(!id){reason="ShowBox found the movie, but its detail page no longer exposes the expected share-link metadata.";continue}
+   const lr=await febFetch("https://www.showbox.media/index/share_link?id="+id[1]+"&type="+id[2],{headers:{"x-requested-with":"XMLHttpRequest","referer":"https://www.showbox.media"+c.path}});
+   if(!lr.ok){reason="ShowBox matched the movie but share-link lookup returned HTTP "+lr.status+".";continue}
+   const data=await lr.json().catch(()=>null),key=febShareKey(data?.data?.link||"");
+   if(key){febboxCache.set(ck,{key,until:Date.now()+7200000});return key}
+   reason="ShowBox matched the movie but did not return a FEBBox share link.";
+  }
+ }
+ throw new Error(reason);
 }
 async function febList(token,key,parent=0){const d=await febApi("/file/file_share_list",token,key,{share_key:key,pwd:"",parent_id:parent,is_html:0});if(!Array.isArray(d?.data?.file_list))throw new Error("FEB could not list files in the matched share.");return d.data.file_list.map(f=>({fid:String(f.fid),name:String(f.file_name||f.name||""),dir:Boolean(f.is_dir)||f.type==="folder"}))}
 async function febFiles(token,key,parent=0,depth=0){if(depth>4)return[];const entries=await febList(token,key,parent),out=[];for(const f of entries){if(f.dir){await febSleep(180);out.push(...await febFiles(token,key,f.fid,depth+1))}else out.push(f)}return out}
@@ -39,7 +71,7 @@ async function febResolve(body){
  const token=String(body.token||"").trim(),title=String(body.title||"").trim(),type=body.type==="tv"?"tv":"movie",year=Number(body.year)||null,season=Number(body.season)||null,episode=Number(body.episode)||null;
  if(token.length<8||token.length>8192||/\s/.test(token))throw new Error("Your saved FEB token is missing or invalid. Reconnect it in Settings → Integrations.");
  if(!title||title.length>180)throw new Error("A valid title is required.");
- const key=await febFindShare(title,year,type);if(!key)throw new Error("FEBBox couldn't find a confident match for this title. Try another server if this happens.");
+ const key=await febFindShare(title,year,type,Array.isArray(body.altTitles)?body.altTitles:[]);
  let files;
  if(type==="tv"){if(!season||!episode)throw new Error("Choose a season and episode first.");const top=await febList(token,key),folder=top.find(f=>f.dir&&new RegExp("season[^0-9]{0,3}0*"+season+"\\b","i").test(f.name));const all=folder?await febFiles(token,key,folder.fid,1):await febFiles(token,key);const s=String(season).padStart(2,"0"),e=String(episode).padStart(2,"0");files=all.filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)&&new RegExp("(s"+s+"e"+e+"|\\b"+season+"x"+e+"\\b|season\\s*"+season+".*episode\\s*"+episode+")","i").test(f.name))}
  else files=(await febFiles(token,key)).filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)).slice(0,8);
