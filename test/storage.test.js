@@ -12,6 +12,7 @@ globalThis.localStorage=memory;
 globalThis.window={dispatchEvent(){}};
 const storage=await import("../storage.js");
 
+
 test("watchlist safely handles malformed data",()=>{
   memory.data.clear();
   assert.deepEqual(storage.readWatchlist(),[]);
@@ -33,4 +34,13 @@ test("watch progress is stored in the current history format",()=>{
   assert.equal(entry.id,8);
   assert.equal(entry.episode,2);
   assert.equal(entry.started,true);
+});
+
+test("signing out resets the device avatar so another account cannot inherit it",()=>{
+  memory.data.clear();
+  storage.setCustomAvatar("https://example.com/avatar.gif");
+  assert.equal(storage.readAvatar(),"custom");
+  storage.resetAvatar();
+  assert.equal(storage.readAvatar(),"avatar-01");
+  assert.equal(memory.getItem("nyx.avatar.custom.v1"),null);
 });
