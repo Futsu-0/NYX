@@ -214,7 +214,7 @@ async function playback(type,id){
   if(selectedProvider==="febbox"){
    const token=localStorage.getItem("nyx.febbox.ui.v1");
    if(!token){setPage('<main class="playback-page"><section class="playback-choice"><span class="eyebrow">FEBBOX CONNECTION</span><h1>Connect FEBBox first</h1><p>Add and verify your FEB UI token in Settings → Integrations, then try this server again.</p><a class="button" href="#settings">Open settings</a></section></main>',"FEBBox connection",navId);return}
-   const resolveResponse=await fetch("/api/febbox/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,title:name,altTitles:[x.original_title,x.original_name].filter(Boolean),year:Number(yearOf(x))||null,type,season:selectedSeason,episode:selectedEpisode})});
+   const resolveResponse=await fetch("/api/febbox/resolve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,tmdbId:x.id,title:name,altTitles:[x.original_title,x.original_name].filter(Boolean),year:Number(yearOf(x))||null,type,season:selectedSeason,episode:selectedEpisode})});
    const resolved=await resolveResponse.json();
    if(navId!==navigationSequence)return;
    if(!resolveResponse.ok||!Array.isArray(resolved.streams)||!resolved.streams.length)throw new Error(resolved.error||"FEBBox couldn't find a playable stream.");
