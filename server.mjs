@@ -129,7 +129,7 @@ async function independentProviderResolve(body,provider){
  if(type==="tv"&&(!season||!episode))throw Error("Choose a season and episode first.");
  const ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
  const getJson=async(url,headers={})=>{const r=await fetch(url,{headers:{"user-agent":ua,accept:"application/json, text/plain, */*",...headers},signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(provider+" returned HTTP "+r.status+".");return r.json()};
- const validStream=(raw,quality,label,kind="file",headers={})=>{try{const u=new URL(raw);if(u.protocol!=="https:")return null;return {url:u.href,quality:String(quality||"Auto").toLowerCase()==="4k"?"4K":/2160|4k/i.test(String(quality))?"4K":/1080/i.test(String(quality))?"1080p":/720/i.test(String(quality))?"720p":/480/i.test(String(quality))?"480p":/360/i.test(String(quality))?"360p":"Auto",filename:String(label||provider),provider,type:kind,headers}}catch{return null}};
+ const validStream=(raw,quality,label,kind="file",headers={})=>{try{const u=new URL(raw);if(u.protocol!=="https:")return null;return {url:u.href,quality:String(quality||"Auto").toLowerCase()==="4k"?"4K":/2160|4k/i.test(String(quality))?"4K":/1080/i.test(String(quality))?"1080p":/720/i.test(String(quality))?"720p":/480/i.test(String(quality))?"480p":/360/i.test(String(quality))?"360p":"Auto",filename:String(label||provider),provider,type:/\.m3u8(?:$|\?)/i.test(u.href)?"hls":kind,headers}}catch{return null}};
  if(provider==="Vidlink"){
   const enc=await getJson("https://enc-dec.app/api/enc-vidlink?text="+encodeURIComponent(id));
   const encoded=String(enc?.result||"");if(!encoded)throw Error("Vidlink did not encode this TMDB ID.");
