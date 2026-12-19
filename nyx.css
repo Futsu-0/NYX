@@ -1637,3 +1637,10 @@ body>button.back-button:not(.playback-back).scroll-away{opacity:0!important;visi
 #app .febbox-native-player .febbox-provider-label{display:flex;align-items:center;gap:7px;margin-left:auto;color:#c5c6d0;font-size:9px;font-weight:800;letter-spacing:1px;pointer-events:auto;white-space:nowrap}
 #app .febbox-native-player .febbox-provider-label select{max-width:150px;min-height:32px;padding:6px 28px 6px 10px;border:1px solid #ffffff35;border-radius:8px;background:rgba(12,13,18,.92);color:#fff;font-size:11px;letter-spacing:0;outline:none;cursor:pointer}
 @media(max-width:560px){#app .febbox-native-player .febbox-video-top{gap:8px!important;padding:12px!important}#app .febbox-native-player .febbox-provider-label{font-size:0}#app .febbox-native-player .febbox-provider-label select{max-width:112px;font-size:10px}}
+
+
+/* Keep provider switching visible and interactive even while a stream error/loading veil is shown. */
+#app .febbox-native-player .febbox-video-top{z-index:12!important;opacity:1!important;visibility:visible!important;pointer-events:none!important}
+#app .febbox-native-player .febbox-provider-label,#app .febbox-native-player .febbox-provider-label select{position:relative;z-index:13!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#app .febbox-native-player .febbox-provider-label select{min-width:132px!important}
+#app .febbox-native-player .febbox-loading{z-index:2!important}
