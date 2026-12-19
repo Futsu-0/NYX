@@ -6,7 +6,7 @@ export const AVATARS=[{"id":"avatar-01","style":"lorelei","seed":"NYX-Hinata","b
 export function avatarImage(id){if(id==="custom")return readCustomAvatar();const avatar=AVATARS.find(item=>item.id===id)||AVATARS[0];return "https://api.dicebear.com/9.x/"+avatar.style+"/svg?seed="+encodeURIComponent(avatar.seed)+"&backgroundColor="+avatar.bg}
 export function readCustomAvatar(){const value=localStorage.getItem(CUSTOM_AVATAR_KEY)||"";try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)?url.href:""}catch{return ""}}
 function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
-function emit(){if(typeof window!=="undefined")window.dispatchEvent(new Event("nyx:local-data-changed"))}
+function emit(detail="data"){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nyx:local-data-changed",{detail}))}
 function readLegacy(){
  try{const data=JSON.parse(localStorage.getItem("nyx.profiles.v1")||"null");if(data&&Array.isArray(data.profiles)){const lists=data.profiles.flatMap(p=>Array.isArray(p.watchlist)?p.watchlist:[]),history=data.profiles.flatMap(p=>Array.isArray(p.history)?p.history:[]);return{lists,history}}}catch{}
  return{lists:[],history:[]}
@@ -39,9 +39,9 @@ export function markEpisodeWatched(item,progress){saveProgress(item,{...progress
 export function clearHistory(){localStorage.setItem(HISTORY_KEY,"[]");emit()}
 export function clearWatchlist(){localStorage.setItem(KEY,"[]");emit()}
 export function readAvatar(){return localStorage.getItem(AVATAR_KEY)||"avatar-01"}
-export function setAvatar(value){if(value!=="custom"&&!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit()}
-export function resetAvatar(){localStorage.setItem(AVATAR_KEY,"avatar-01");localStorage.removeItem(CUSTOM_AVATAR_KEY);emit()}
-export function setCustomAvatar(value){let url;try{url=new URL(String(value).trim())}catch{return false}if(!["http:","https:"].includes(url.protocol))return false;localStorage.setItem(CUSTOM_AVATAR_KEY,url.href);localStorage.setItem(AVATAR_KEY,"custom");emit();return true}
+export function setAvatar(value){if(value!=="custom"&&!/^avatar-(0[1-9]|1[0-2])$/.test(value))return;localStorage.setItem(AVATAR_KEY,value);emit("avatar")}
+export function resetAvatar(){localStorage.setItem(AVATAR_KEY,"avatar-01");localStorage.removeItem(CUSTOM_AVATAR_KEY);emit("avatar")}
+export function setCustomAvatar(value){let url;try{url=new URL(String(value).trim())}catch{return false}if(!["http:","https:"].includes(url.protocol))return false;localStorage.setItem(CUSTOM_AVATAR_KEY,url.href);localStorage.setItem(AVATAR_KEY,"custom");emit("avatar");return true}
 
 export function updateHistoryYear(id,mediaType,year){
  if(!id||!["movie","tv"].includes(mediaType)||!/^\d{4}$/.test(String(year)))return;
