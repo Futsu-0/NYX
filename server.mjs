@@ -207,7 +207,15 @@ async function videasyResolve(body){
 
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
 
-function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
+function rateLimited(req, limit=120){const key=req.socket.remoteAddress||"unknown",now=Date.now();let bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false;}bucket.count++;return bucket.count>limit;}
+function pruneRateBuckets(){const now=Date.now();for(const [key,bucket] of tmdbBuckets){if(now-bucket.startedAt>=120000)tmdbBuckets.delete(key);}if(tmdbBuckets.size>10000){for(const key of tmdbBuckets.keys()){tmdbBuckets.delete(key);if(tmdbBuckets.size<=8000)break;}}}
+const tmdbResponseCache=new Map(),tmdbInflight=new Map();
+const tmdbMetrics={hits:0,misses:0,staleHits:0,upstreamRequests:0,upstreamErrors:0,deduplicated:0,rateLimited:0};
+const TMDB_CACHE_MAX=1200;
+function tmdbCacheTtl(p){if(p.startsWith("/configuration/")||p.startsWith("/genre/"))return 86400000;if(/\\/(movie|tv)\\/\\d+(?:\\/(credits|videos|images|external_ids|recommendations|similar))?$/.test(p))return 21600000;if(p.startsWith("/trending/")||p.startsWith("/discover/")||p.startsWith("/movie/popular")||p.startsWith("/tv/popular"))return 300000;if(p.startsWith("/search/"))return 120000;return 600000;}
+function tmdbCacheGet(key){const e=tmdbResponseCache.get(key);if(!e)return null;if(e.expiresAt>Date.now()){tmdbResponseCache.delete(key);tmdbResponseCache.set(key,e);tmdbMetrics.hits++;return {data:e.data,stale:false};}if(e.staleUntil>Date.now()){tmdbMetrics.staleHits++;return {data:e.data,stale:true};}tmdbResponseCache.delete(key);return null;}
+function tmdbCacheSet(key,data,ttl){const now=Date.now();tmdbResponseCache.delete(key);tmdbResponseCache.set(key,{data,expiresAt:now+ttl,staleUntil:now+ttl+86400000});while(tmdbResponseCache.size>TMDB_CACHE_MAX)tmdbResponseCache.delete(tmdbResponseCache.keys().next().value);}
+async function tmdbFetchCached(tmdbPath,params){const cp=new URLSearchParams(params);cp.delete("api_key");const key=tmdbPath+"?"+cp.toString(),cached=tmdbCacheGet(key);if(cached&&!cached.stale)return {status:200,data:cached.data,cache:"HIT"};if(tmdbInflight.has(key)){tmdbMetrics.deduplicated++;return tmdbInflight.get(key);}const pending=(async()=>{const up=new URLSearchParams(params);up.set("api_key",TMDB_API_KEY);tmdbMetrics.upstreamRequests++;try{const response=await fetch("https://api.themoviedb.org/3"+tmdbPath+"?"+up,{headers:{accept:"application/json"},signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>null);if(response.ok&&data&&typeof data==="object"){tmdbCacheSet(key,data,tmdbCacheTtl(tmdbPath));return {status:response.status,data,cache:"MISS"};}tmdbMetrics.upstreamErrors++;if(cached?.stale)return {status:200,data:cached.data,cache:"STALE"};return {status:response.status,data||{error:"TMDB returned an invalid response."},cache:"MISS"};}catch(error){tmdbMetrics.upstreamErrors++;if(cached?.stale)return {status:200,data:cached.data,cache:"STALE"};throw error;}})();tmdbInflight.set(key,pending);try{return await pending;}finally{tmdbInflight.delete(key);}}
 function securityHeaders(){return { "x-content-type-options":"nosniff", "referrer-policy":"strict-origin-when-cross-origin", "x-frame-options":"DENY", "permissions-policy":"camera=(), microphone=(), geolocation=()", "cross-origin-opener-policy":"same-origin" };}
 const TMDB_API_KEY = process.env.TMDB_API_KEY?.trim();
 
@@ -275,18 +283,19 @@ const server = http.createServer(async (req, res) => {
     catch(error){return send(res,502,{error:error?.message||"FEBBox could not resolve this title."});}
   }
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
-  if (url.pathname === "/api/health") return send(res, 200, { ok: true, service: "nyx-api", player: "vidqueen" });
+  if (url.pathname === "/api/health") return send(res, 200, { ok: true, service: "nyx-api", player: "vidqueen", tmdb: { cacheEntries: tmdbResponseCache.size, inFlight: tmdbInflight.size, ...tmdbMetrics } });
   if (url.pathname.startsWith("/api/tmdb/")) {
     if (!TMDB_API_KEY) return send(res, 503, { error: "TMDB_API_KEY is not configured on the server." });
+    pruneRateBuckets();
+    if (rateLimited(req, 120)) { tmdbMetrics.rateLimited++; return send(res, 429, { error: "NYX is receiving too many requests from this connection. Please wait a minute and try again." }); }
     const tmdbPath = url.pathname.slice("/api/tmdb".length);
-    if (!/^\/(movie|tv|person|search|discover|trending|genre|configuration)\//.test(tmdbPath)) return send(res, 400, { error: "Unsupported TMDB endpoint." });
+    if (!/^\\/(movie|tv|person|search|discover|trending|genre|configuration)\\//.test(tmdbPath)) return send(res, 400, { error: "Unsupported TMDB endpoint." });
     const params = new URLSearchParams(url.searchParams);
-    params.set("api_key", TMDB_API_KEY);
     params.set("language", params.get("language") || "en-US");
     try {
-      const upstream = await fetch(`https://api.themoviedb.org/3${tmdbPath}?${params}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-      const data = await upstream.json();
-      return send(res, upstream.status, data);
+      const result = await tmdbFetchCached(tmdbPath, params);
+      res.writeHead(result.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-nyx-cache": result.cache, ...securityHeaders() });
+      return res.end(JSON.stringify(result.data));
     } catch {
       return send(res, 502, { error: "TMDB could not be reached. Try again shortly." });
     }
