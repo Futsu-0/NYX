@@ -1,10 +1,10 @@
-import { AVATARS, readAvatar, setAvatar, avatarImage, setCustomAvatar, readCustomAvatar } from "./storage.js";
+import { AVATARS, readAvatar, setAvatar, avatarImage, setCustomAvatar, readCustomAvatar, resetAvatar } from "./storage.js";
 const KEYS=["nyx.watchlist.v1","nyx.history.v1","nyx.avatar.v1","nyx.avatar.custom.v1","nyx.accent","nyx.density","nyx.motion"];
 let clientPromise=null,activeUser=null,syncTimer=null,localRevision=0,syncQueue=Promise.resolve(),syncedUserId=null,userSyncPromise=null;
 function readSnapshot(){const result={};for(const key of KEYS){const raw=localStorage.getItem(key);if(raw===null){result[key]=null;continue}if(["nyx.accent","nyx.density","nyx.motion","nyx.avatar.v1","nyx.avatar.custom.v1"].includes(key)){result[key]=raw;continue}try{result[key]=JSON.parse(raw)}catch{result[key]=null}}return result}
 function applySnapshot(data){const snapshot={...(data||{})};if(snapshot["nyx.profiles.v1"]&&!snapshot["nyx.history.v1"]){const profiles=snapshot["nyx.profiles.v1"].profiles||[];snapshot["nyx.watchlist.v1"]=profiles.flatMap(profile=>profile.watchlist||[]);snapshot["nyx.history.v1"]=profiles.flatMap(profile=>profile.history||[]).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,100)}
  // Preserve preferences already configured on this device; cloud values fill only missing local settings.
- const preferenceKeys=["nyx.accent","nyx.density","nyx.motion","nyx.avatar.v1","nyx.avatar.custom.v1"];
+ const preferenceKeys=["nyx.accent","nyx.density","nyx.motion"];
  for(const key of preferenceKeys){const local=localStorage.getItem(key);if(local!==null)snapshot[key]=local}
  for(const key of KEYS){const value=snapshot[key];if(value===null||value===undefined)localStorage.removeItem(key);else localStorage.setItem(key,preferenceKeys.includes(key)?String(value):JSON.stringify(value))}
  localStorage.removeItem("nyx.profiles.v1");window.dispatchEvent(new Event("nyx:cloud-data-restored"))}
@@ -49,5 +49,5 @@ export async function mountAccountPanel(target,onRefresh=()=>{}){if(!target)retu
   bindAvatarPicker(target);
  };
  await render();const current=await client.auth.getSession();if(current.data.session){try{await syncUserData(client,current.data.session.user);await render()}catch(error){const status=target.querySelector("#account-status");if(status)status.textContent="Signed in, but cloud sync needs attention: "+error.message}}
- client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){activeUser=null;syncedUserId=null;render();return}if(session?.user)setTimeout(async()=>{try{await syncUserData(client,session.user);await render()}catch(error){const status=target.querySelector("#account-status");if(status)status.textContent="Google connected, but sync failed: "+error.message}},0)});
+ client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){activeUser=null;syncedUserId=null;resetAvatar();render();return}if(session?.user)setTimeout(async()=>{try{await syncUserData(client,session.user);await render()}catch(error){const status=target.querySelector("#account-status");if(status)status.textContent="Google connected, but sync failed: "+error.message}},0)});
 }
