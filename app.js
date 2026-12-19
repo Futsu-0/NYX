@@ -244,23 +244,26 @@ async function playback(type,id){
   let providerUrl="";
 
   if(selectedProvider==="stremio"){
-   const addons=readStremioAddons(),streamSets={},providerLabels={};
+   const addons=readStremioAddons(),streamSets={},providerLabels={},providerDiagnostics={};
    addons.forEach(addon=>{providerLabels[addon.id]=addon.name});
    let imdbId="";
    try{const externalIds=await tmdb("/"+type+"/"+encodeURIComponent(x.id)+"/external_ids");imdbId=String(externalIds.imdb_id||"")}catch{}
+   if(!/^tt\d{5,12}$/.test(imdbId))console.warn("NYX could not retrieve an IMDb ID for this title; Stremio addon lookups were skipped.",{type,tmdbId:x.id});
    if(/^tt\d{5,12}$/.test(imdbId)){
     await Promise.all(addons.map(async addon=>{
      try{
       const response=await fetch("/api/stremio/streams",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({addonUrl:addon.url,type,imdbId,season:selectedSeason,episode:selectedEpisode})});
       const data=await response.json();
       if(response.ok&&Array.isArray(data.streams)){
+       providerDiagnostics[addon.id]=data.diagnostics||null;
        const probe=document.createElement("video");
        streamSets[addon.id]=data.streams.filter(stream=>{
         if(stream.type==="hls")return true;
         if(stream.mime==="video/webm")return probe.canPlayType("video/webm")!=="";
         return probe.canPlayType("video/mp4")!=="";
        }).map(stream=>({...stream,provider:addon.name+" · "+(stream.provider||"source")}));
-      }else console.info(addon.name+" unavailable:",data.error||"No browser-compatible streams.");
+      }else console.info(addon.name+" unavailable:",data.error||"No browser-compatible streams.",data.diagnostics||"");
+      if(response.ok&&!data.streams?.length)console.info(addon.name+" returned no playable streams:",data.diagnostics||"No stream results.");
      }catch(error){console.info(addon.name+" unavailable:",error?.message||error)}
     }));
    }
