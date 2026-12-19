@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars and fill in values locally.
+# Never commit .dev.vars or paste these values into chat.
+TMDB_API_KEY=replace_with_your_rotated_tmdb_key
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your_supabase_publishable_or_anon_key
