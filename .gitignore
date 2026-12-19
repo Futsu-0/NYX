@@ -1,0 +1,11 @@
+config.js
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
+dist/
+coverage/
