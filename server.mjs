@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { URL } from "node:url";
-import { lookup } from "node:dns/promises";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8000);
@@ -16,6 +15,9 @@ const febboxBuckets = new Map();
 const febboxPlaybackBuckets = new Map();
 const febboxCache = new Map();
 let showboxCooldownUntil = 0;
+let showboxBlockedUntil = 0;
+const SHOWBOX_BLOCKED_MESSAGE = "ShowBox blocks automated lookups from this server. Open the title on ShowBox in your browser, copy its FEBBox share link and paste it below.";
+async function febSharedMap(){try{return JSON.parse(await readFile(path.join(ROOT,"febbox-shares.json"),"utf8"))||{}}catch{return{}}}
 const FEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 const febSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function febNorm(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g," ").trim()}
@@ -25,6 +27,7 @@ async function febFetch(url,options={}){return fetch(url,{...options,signal:Abor
 async function febApi(path,token,shareKey,params={}){const u=new URL("https://www.febbox.com"+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));const r=await febFetch(u,{headers:{"cookie":"ui="+token,"x-requested-with":"XMLHttpRequest","referer":shareKey?"https://www.febbox.com/share/"+shareKey:"https://www.febbox.com/console","accept":"application/json, text/javascript, */*; q=0.01"}});if(!r.ok)throw new Error(r.status===401||r.status===403?"FEB rejected the saved token. Reconnect it in Settings → Integrations.":"FEB returned an error while resolving this video.");return r.json()}
 function febShareKey(link){try{const u=new URL(link);if(!u.hostname.endsWith("febbox.com"))return null;return u.pathname.split("/").filter(Boolean).pop()||null}catch{return null}}
 async function febFindShare(title,year,type,altTitles=[]){
+ if(showboxBlockedUntil>Date.now())throw new Error(SHOWBOX_BLOCKED_MESSAGE);
  const now=Date.now(),cooldownKey="showbox-failure:"+type+":"+febNorm(title)+":"+year,cachedFailure=febboxCache.get(cooldownKey);
  if(showboxCooldownUntil>now)throw new Error("ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for a few minutes; try again later.");
  if(cachedFailure&&cachedFailure.until>now)throw new Error(cachedFailure.message);
@@ -34,6 +37,7 @@ async function febFindShare(title,year,type,altTitles=[]){
  let reason="ShowBox did not return a matching FEBBox share.";
  const inspectPage=async path=>{
   const dr=await febFetch("https://www.showbox.media"+path);
+  if(dr.status===403){showboxBlockedUntil=Date.now()+30*60*1000;throw new Error(SHOWBOX_BLOCKED_MESSAGE)}
   if(!dr.ok){reason="ShowBox title page returned HTTP "+dr.status+".";if(dr.status===429){showboxCooldownUntil=Date.now()+10*60*1000;febboxCache.set(cooldownKey,{message:"ShowBox is rate-limiting NYX (HTTP 429). Automatic retries are paused for 10 minutes; try again later.",until:showboxCooldownUntil});}return null}
   const page=await dr.text();
   const patterns=[
@@ -89,7 +93,7 @@ async function febResolve(body){
  const token=String(body.token||"").trim(),title=String(body.title||"").trim(),type=body.type==="tv"?"tv":"movie",year=Number(body.year)||null,season=Number(body.season)||null,episode=Number(body.episode)||null;
  if(token.length<8||token.length>8192||/\s/.test(token))throw new Error("Your saved FEB token is missing or invalid. Reconnect it in Settings → Integrations.");
  if(!title||title.length>180)throw new Error("A valid title is required.");
- const knownShares={"335984":"H20Arjeh"};const knownKey=knownShares[String(body.tmdbId||"")];let titleVariants=Array.isArray(body.altTitles)?body.altTitles:[];const tmdbId=String(body.tmdbId||"").trim();if(!knownKey&&TMDB_API_KEY&&/^\d{1,12}$/.test(tmdbId)){try{const altUrl=new URL("https://api.themoviedb.org/3/"+type+"/"+tmdbId+"/alternative_titles");altUrl.searchParams.set("api_key",TMDB_API_KEY);const altResponse=await fetch(altUrl,{headers:{accept:"application/json"},signal:AbortSignal.timeout(10000)});if(altResponse.ok){const altData=await altResponse.json();const remoteTitles=Array.isArray(altData?.titles)?altData.titles:Array.isArray(altData?.results)?altData.results:[];titleVariants=[...titleVariants,...remoteTitles.map(item=>item?.title||item?.name||"")].filter(Boolean).slice(0,24)}}catch{}}const key=knownKey||await febFindShare(title,year,type,titleVariants);
+ const knownShares={"335984":"H20Arjeh"};const manualKey=/^[A-Za-z0-9]{4,32}$/.test(String(body.shareKey||""))?String(body.shareKey):"";const sharedMap=await febSharedMap();const knownKey=manualKey||sharedMap[type+":"+String(body.tmdbId||"")]||knownShares[String(body.tmdbId||"")];let titleVariants=Array.isArray(body.altTitles)?body.altTitles:[];const tmdbId=String(body.tmdbId||"").trim();if(!knownKey&&TMDB_API_KEY&&/^\d{1,12}$/.test(tmdbId)){try{const altUrl=new URL("https://api.themoviedb.org/3/"+type+"/"+tmdbId+"/alternative_titles");altUrl.searchParams.set("api_key",TMDB_API_KEY);const altResponse=await fetch(altUrl,{headers:{accept:"application/json"},signal:AbortSignal.timeout(10000)});if(altResponse.ok){const altData=await altResponse.json();const remoteTitles=Array.isArray(altData?.titles)?altData.titles:Array.isArray(altData?.results)?altData.results:[];titleVariants=[...titleVariants,...remoteTitles.map(item=>item?.title||item?.name||"")].filter(Boolean).slice(0,24)}}catch{}}const key=knownKey||await febFindShare(title,year,type,titleVariants);
  let files;
  if(type==="tv"){if(!season||!episode)throw new Error("Choose a season and episode first.");const top=await febList(token,key),folder=top.find(f=>f.dir&&new RegExp("season[^0-9]{0,3}0*"+season+"\\b","i").test(f.name));const all=folder?await febFiles(token,key,folder.fid,1):await febFiles(token,key);const s=String(season).padStart(2,"0"),e=String(episode).padStart(2,"0");files=all.filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)&&new RegExp("(s"+s+"e"+e+"|\\b"+season+"x"+e+"\\b|season\\s*"+season+".*episode\\s*"+episode+")","i").test(f.name))}
  else files=(await febFiles(token,key)).filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)).slice(0,8);
@@ -201,89 +205,6 @@ async function videasyResolve(body){
 }
 
 
-function stremioPublicAddress(address){
- const value=String(address||"").toLowerCase();
- if(value.includes(":"))return /^2[0-9a-f]{3}:|^3[0-9a-f]{3}:/i.test(value)&&!value.startsWith("::ffff:");
- const p=value.split(".").map(Number);if(p.length!==4||p.some(n=>!Number.isInteger(n)||n<0||n>255))return false;
- const [a,b]=p;
- return !(a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===198&&(b===18||b===19))||(a===192&&b===0));
-}
-async function stremioSafeUrl(value){
- let u;try{u=new URL(String(value||""))}catch{throw Error("Enter a valid addon URL.")};
- if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")throw Error("Addon URLs must use a public HTTPS address.");
- const host=u.hostname.toLowerCase();
- if(host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local"))throw Error("Private network addon addresses are not allowed.");
- const addresses=await lookup(host,{all:true,verbatim:true});
- if(!addresses.length||addresses.some(a=>!stremioPublicAddress(a.address)))throw Error("This addon address does not resolve to a public internet host.");
- return u;
-}
-async function stremioFetchJson(value){
- let u=await stremioSafeUrl(value);
- for(let redirects=0;redirects<=3;redirects++){
-  const response=await fetch(u,{redirect:"manual",headers:{accept:"application/json","user-agent":FEB_UA},signal:AbortSignal.timeout(12000)});
-  if(response.status>=300&&response.status<400){
-   const location=response.headers.get("location");if(!location||redirects===3)throw Error("Addon redirected too many times.");
-   u=await stremioSafeUrl(new URL(location,u).href);continue;
-  }
-  if(!response.ok)throw Error("Addon returned HTTP "+response.status+".");
-  const text=await response.text();if(text.length>1200000)throw Error("Addon response is too large.");
-  try{return JSON.parse(text)}catch{throw Error("This URL did not return a Stremio JSON response. Use the addon's manifest URL.");}
- }
- throw Error("Addon could not be reached.");
-}
-function stremioManifestUrl(value){
- const u=new URL(value);
- if(!/\/manifest\.json$/i.test(u.pathname))u.pathname=u.pathname.replace(/\/$/,"")+"/manifest.json";
- return u.href;
-}
-function stremioPlayableStreams(items){
- const out=[],diagnostics={received:Array.isArray(items)?items.length:0,accepted:0,rejected:{torrent:0,notWebReady:0,unsupportedUrl:0,unsupportedContainer:0,unsupportedCodec:0},samples:[]};
- const reject=(reason,item,parsed)=>{
-  diagnostics.rejected[reason]++;
-  if(diagnostics.samples.length<6){
-   const hints=item?.behaviorHints||{};
-   diagnostics.samples.push({reason,name:String(item?.name||"Unnamed source").slice(0,100),filename:String(hints.filename||item?.filename||"").slice(0,140),host:parsed?.hostname||"",mime:String(item?.mimeType||hints.mimeType||"").slice(0,80),notWebReady:hints.notWebReady===true});
-  }
- };
- for(const item of Array.isArray(items)?items:[]){
-  const url=String(item?.url||"").trim(),hints=item?.behaviorHints||{},filename=String(hints.filename||item?.filename||"");
-  if(item?.infoHash){reject("torrent",item);continue}
-  let parsed;try{parsed=new URL(url)}catch{reject("unsupportedUrl",item);continue}
-  if(parsed.protocol!=="https:"){reject("unsupportedUrl",item,parsed);continue}
-  if(hints.notWebReady===true){reject("notWebReady",item,parsed);continue}
-  const descriptor=(filename+" "+String(item?.name||"")+" "+String(item?.description||"")+" "+parsed.pathname).toLowerCase();
-  if(/\.mkv(?:$|[?#\s])/i.test(descriptor)){reject("unsupportedContainer",item,parsed);continue}
-  if(/\.(?:avi|mov|wmv|flv|ts|m2ts|mpg|mpeg|iso)(?:$|[?#\s])/i.test(descriptor)){reject("unsupportedContainer",item,parsed);continue}
-  if(/\b(dts|truehd|eac3|dolby\s?vision)\b/i.test(descriptor)){reject("unsupportedCodec",item,parsed);continue}
-  const path=(filename||parsed.pathname).toLowerCase();
-  const ext=path.match(/\.(m3u8|mp4|m4v|webm)(?:$|[?#])/i)?.[1]?.toLowerCase()||"";
-  if(/\.(?:srt|vtt|ass|ssa|jpg|jpeg|png|m4a|mp3|aac|flac|zip|rar)(?:$|[?#])/i.test(path)){reject("unsupportedContainer",item,parsed);continue}
-  const mime=String(item?.mimeType||hints.mimeType||"").toLowerCase();
-  const streamType=ext==="m3u8"||mime.includes("mpegurl")?"hls":"file";
-  const streamMime=ext==="webm"||mime.includes("webm")?"video/webm":streamType==="hls"?"application/vnd.apple.mpegurl":mime.startsWith("video/")?mime:"video/mp4";
-  out.push({url,name:String(item?.name||"Stremio source").slice(0,160),description:String(item?.description||"").slice(0,240),filename:filename.slice(0,180),quality:(String(item?.name||"")+" "+String(item?.description||"")).match(/(2160p|4k|1080p|720p|480p)/i)?.[1]||"Auto",type:streamType,provider:String(item?.name||"Stremio").slice(0,80),mime:streamMime});
- }
- diagnostics.accepted=out.length;
- return {streams:out,diagnostics};
-}
-async function stremioAddonManifest(addonUrl){
- const manifestUrl=stremioManifestUrl(addonUrl);
- const manifest=await stremioFetchJson(manifestUrl);
- if(!manifest||typeof manifest!=="object"||!manifest.id||!manifest.name)throw Error("This addon returned an invalid Stremio manifest.");
- const resources=Array.isArray(manifest.resources)?manifest.resources:[];
- if(!resources.some(r=>r==="stream"||r?.name==="stream"))throw Error("This addon does not provide a stream resource.");
- return {manifestUrl,manifest:{id:String(manifest.id).slice(0,160),name:String(manifest.name).slice(0,100),version:String(manifest.version||"").slice(0,40),types:Array.isArray(manifest.types)?manifest.types:[],resources}};
-}
-async function stremioAddonStreams(addonUrl,type,imdbId,season,episode){
- const {manifestUrl,manifest}=await stremioAddonManifest(addonUrl);
- const mediaType=type==="tv"?"series":"movie";
- if(Array.isArray(manifest.types)&&manifest.types.length&&!manifest.types.includes(mediaType))return {manifest,streams:[]};
- const id=mediaType==="series"?imdbId+":"+season+":"+episode:imdbId;
- const u=new URL(manifestUrl);u.pathname=u.pathname.replace(/manifest\.json$/i,"stream/"+mediaType+"/"+encodeURIComponent(id)+".json");
- const data=await stremioFetchJson(u.href);
- const parsed=stremioPlayableStreams(data?.streams);return {manifest,streams:parsed.streams,diagnostics:parsed.diagnostics};
-}
-
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
 
 function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
@@ -305,28 +226,6 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-
-  if(req.method==="POST"&&url.pathname==="/api/stremio/manifest"){
-    try{
-      const body=await readJsonBody(req,12000),addonUrl=String(body.addonUrl||"").trim();
-      if(!addonUrl||addonUrl.length>4096)return send(res,400,{error:"Enter an addon manifest URL."});
-      const result=await stremioAddonManifest(addonUrl);
-      return send(res,200,{valid:true,...result});
-    }catch(error){return send(res,400,{valid:false,error:error?.message||"Addon manifest could not be verified."});}
-  }
-  if(req.method==="POST"&&url.pathname==="/api/stremio/streams"){
-    const ip=req.socket.remoteAddress||"unknown",now=Date.now(),key="stremio:"+ip,b= febboxPlaybackBuckets.get(key);
-    if(b&&now-b.startedAt<60000&&b.count>=36)return send(res,429,{error:"Too many addon requests. Wait a moment and try again."});
-    if(!b||now-b.startedAt>=60000)febboxPlaybackBuckets.set(key,{startedAt:now,count:1});else b.count++;
-    try{
-      const body=await readJsonBody(req,16000),addonUrl=String(body.addonUrl||"").trim(),type=String(body.type||""),imdbId=String(body.imdbId||"");
-      const season=Number(body.season),episode=Number(body.episode);
-      if(!addonUrl||!["movie","tv"].includes(type)||!/^tt\d{5,12}$/.test(imdbId))return send(res,400,{error:"A valid addon URL, title type and IMDb ID are required."});
-      if(type==="tv"&&(!Number.isInteger(season)||season<1||season>100||!Number.isInteger(episode)||episode<1||episode>500))return send(res,400,{error:"A valid season and episode are required."});
-      const result=await stremioAddonStreams(addonUrl,type,imdbId,season,episode);
-      return send(res,200,{addon:result.manifest.name,streams:result.streams,diagnostics:result.diagnostics});
-    }catch(error){return send(res,502,{error:error?.message||"Addon could not find streams for this title."});}
-  }
 
   if (req.method === "POST" && url.pathname === "/api/febbox/verify") {
     const ip=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=febboxBuckets.get(ip);

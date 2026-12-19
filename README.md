@@ -40,6 +40,9 @@ NYX supports multiple third-party iframe playback providers. The playback page i
 
 The season and episode selectors rebuild the selected provider's embed when an episode changes. Provider playback, availability, advertisements and controls remain under each provider's control. NYX does not host, download, proxy, extract or decrypt provider streams. Use services and media only where you have the necessary rights and in accordance with applicable terms and law.
 
+## FEBBox connection
+
+Settings → Integrations still lets you verify and save a FEBBox UI token on this device. The server also keeps the FEBBox resolve endpoint and `febbox-shares.json` for later use. NYX's own video player was removed; playback uses the iframe providers above.
 
 ## Accounts and data
 
