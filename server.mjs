@@ -37,13 +37,13 @@ const server = http.createServer(async (req, res) => {
     try {
       let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>12000)break;}
       if(raw.length>12000)return send(res,413,{valid:false,message:"Request is too large."});
-      const body=JSON.parse(raw||"{}"),token=String(body.token||"").trim(),phpSession=String(body.phpSession||"").trim();
-      if(!token||token.length>8192||/\s/.test(token)||phpSession.length>8192||/\s/.test(phpSession))return send(res,400,{valid:false,message:"Enter valid FEB cookie values."});
-      const cookies=["ui="+token,...(phpSession?["PHPSESSID="+phpSession]:[])].join("; ");
+      const body=JSON.parse(raw||"{}"),token=String(body.token||"").trim();
+      if(!token||token.length>8192||/\s/.test(token))return send(res,400,{valid:false,message:"Enter a valid FEB token."});
+      const cookies="ui="+token;
       const upstream=await fetch("https://www.febbox.com/console/user_cards",{method:"GET",headers:{accept:"application/json","cookie":cookies,"referer":"https://www.febbox.com/console"},signal:AbortSignal.timeout(12000)});
       const data=await upstream.json().catch(()=>null);
       const valid=upstream.ok&&data&&Number(data.code)===0&&data.data&&typeof data.data==="object";
-      if(!valid)return send(res,200,{valid:false,message:"FEB did not accept this session. Check that the ui cookie is current; if your browser has PHPSESSID, enter that too."});
+      if(!valid)return send(res,200,{valid:false,message:"FEB did not accept this token. Make sure you copied the full ui cookie value and that you are still signed in to FEB."});
       return send(res,200,{valid:true,message:"Session verified."});
     } catch {
       return send(res,502,{valid:false,message:"FebBox could not be reached right now. Try again shortly."});
