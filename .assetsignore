@@ -1,6 +1,7 @@
 .git/
 .github/
 node_modules/
+.wrangler/
 test/
 tests/
 supabase/
@@ -9,6 +10,8 @@ server.mjs
 package.json
 README.md
 config.example.js
+config.js
+package-lock.json
 Settings.js
 .gitignore
 wrangler.jsonc
