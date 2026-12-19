@@ -27,6 +27,50 @@ NYX is a lightweight movie and TV discovery app built with vanilla JavaScript, H
 
 Do not open `index.html` directly as a file: JavaScript modules require an HTTP server.
 
+
+## Deploy to Cloudflare Workers
+
+The Cloudflare deployment serves the existing site as Workers Static Assets and runs a small Worker for the same-origin TMDB API proxy and runtime Supabase configuration. The original `server.mjs` remains available for local Node.js development and as a fallback deployment option.
+
+### Local Cloudflare preview
+
+1. Install Node.js 18 or newer.
+2. Copy `.dev.vars.example` to `.dev.vars` and fill in your rotated TMDB API key, Supabase project URL and Supabase publishable/anon key. Do not commit `.dev.vars`.
+3. Sign in to Cloudflare through Wrangler, then start the local preview:
+
+   ```powershell
+   npm.cmd exec --yes --package=wrangler -- wrangler login
+   Copy-Item .dev.vars.example .dev.vars
+   npm.cmd exec --yes --package=wrangler -- wrangler dev
+   ```
+
+4. Open the local URL printed by Wrangler. Check the homepage, search, title details, playback provider selection, Google sign-in and account sync.
+
+### First deployment
+
+1. In the project root, authenticate Wrangler with the Cloudflare account that should own NYX.
+2. Add the three values as Worker secrets. Wrangler prompts for each value; enter them directly in the terminal and never paste them into source files or chat:
+
+   ```powershell
+   npm.cmd exec --yes --package=wrangler -- wrangler secret put TMDB_API_KEY
+   npm.cmd exec --yes --package=wrangler -- wrangler secret put SUPABASE_URL
+   npm.cmd exec --yes --package=wrangler -- wrangler secret put SUPABASE_ANON_KEY
+   ```
+
+3. Deploy:
+
+   ```powershell
+   npm.cmd exec --yes --package=wrangler -- wrangler deploy
+   ```
+
+4. Open the `workers.dev` URL printed by Wrangler and verify `/api/health`, homepage loading, TMDB search/details, playback and Supabase authentication.
+
+The Supabase publishable/anon key is designed to be used by browser clients, but it is supplied at runtime so the repository does not need a project-specific config file. Never use a Supabase service-role/secret key here. Add the deployed `workers.dev` origin to Supabase Auth's allowed redirect URLs and set the Supabase Site URL appropriately before testing Google sign-in.
+
+The Worker caches successful TMDB responses at Cloudflare's edge using the same endpoint-specific TTLs as the Node server. A small per-isolate cache also supports request deduplication and stale fallback during brief TMDB failures. Cloudflare's free plan limits still apply; monitor Worker requests and CPU usage in the Cloudflare dashboard. Static asset delivery is handled separately by Workers Static Assets.
+
+If a TMDB API key has ever been exposed in a chat, browser bundle or public commit, rotate it before deployment. Put only the new key into the Wrangler secret prompt.
+
 ## Playback
 
 NYX supports multiple third-party iframe playback providers. The playback page includes a server selector and remembers the last selected provider on the current browser:
