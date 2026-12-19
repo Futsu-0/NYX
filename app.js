@@ -204,7 +204,7 @@ async function playback(type,id){
    setPage('<main class="playback-page playback-choice-page"><section class="playback-choice"><span class="eyebrow">ONE MORE STEP</span><h1>Choose an episode</h1><p>Pick a season and episode on the title page before starting playback.</p><a class="button" href="#title/tv/'+encodeURIComponent(id)+'">Back to episodes</a></section></main>',"Choose episode",navId);
    return;
   }
-  const providerNames={ovidads:"0VidAds",vidqueen:"VidQueen",vidy:"Vidy",vidnest:"VidNest",viduki:"Viduki · API 1"};
+  const providerNames={ovidads:"0VidAds",vidqueen:"VidQueen",vidy:"Vidy",vidnest:"VidNest",viduki:"Viduki · API 1",febbox:"FEBBox · NYX"};
   const storedProvider=localStorage.getItem("nyx.player.provider");
   const selectedProvider=Object.prototype.hasOwnProperty.call(providerNames,storedProvider)?storedProvider:"ovidads";
   const episodePath="/"+encodeURIComponent(selectedSeason)+"/"+encodeURIComponent(selectedEpisode);
