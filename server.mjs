@@ -40,9 +40,9 @@ const server = http.createServer(async (req, res) => {
       const body=JSON.parse(raw||"{}"),token=String(body.token||"").trim();
       if(!token||token.length>8192||/\s/.test(token))return send(res,400,{valid:false,message:"Enter a valid FEB token."});
       const cookies="ui="+token;
-      const upstream=await fetch("https://www.febbox.com/console/user_cards",{method:"GET",headers:{accept:"application/json","cookie":cookies,"referer":"https://www.febbox.com/console"},signal:AbortSignal.timeout(12000)});
+      const upstream=await fetch("https://www.febbox.com/console/user_cards",{method:"GET",headers:{accept:"application/json","cookie":cookies,"referer":"https://www.febbox.com/console","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"},signal:AbortSignal.timeout(12000)});
       const data=await upstream.json().catch(()=>null);
-      const valid=upstream.ok&&data&&Number(data.code)===0&&data.data&&typeof data.data==="object";
+      const valid=upstream.ok&&data&&(Number(data.code)===0||Number(data.code)===1)&&data.data&&typeof data.data==="object"&&data.data.user&&typeof data.data.user==="object";
       if(!valid)return send(res,200,{valid:false,message:"FEB did not accept this token. Make sure you copied the full ui cookie value and that you are still signed in to FEB."});
       return send(res,200,{valid:true,message:"Session verified."});
     } catch {
