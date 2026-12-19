@@ -245,33 +245,49 @@ async function playback(type,id){
 
   if(selectedProvider==="stremio"){
    const addons=readStremioAddons(),streamSets={},providerLabels={},providerDiagnostics={};
-   addons.forEach(addon=>{providerLabels[addon.id]=addon.name});
+   const addonNames={pengu:"PenguPlay",hdhub:"HdHub",custom:"Custom addon"};
+   addons.forEach(addon=>{providerLabels[addon.id]=addonNames[addon.id]||"Stremio addon"});
    let imdbId="";
    try{const externalIds=await tmdb("/"+type+"/"+encodeURIComponent(x.id)+"/external_ids");imdbId=String(externalIds.imdb_id||"")}catch{}
    if(!/^tt\d{5,12}$/.test(imdbId))console.warn("NYX could not retrieve an IMDb ID for this title; Stremio addon lookups were skipped.",{type,tmdbId:x.id});
    if(/^tt\d{5,12}$/.test(imdbId)){
     await Promise.all(addons.map(async addon=>{
+     const addonName=addonNames[addon.id]||"Stremio addon";
      try{
       const response=await fetch("/api/stremio/streams",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({addonUrl:addon.url,type,imdbId,season:selectedSeason,episode:selectedEpisode})});
       const data=await response.json();
       if(response.ok&&Array.isArray(data.streams)){
+       providerLabels[addon.id]=String(data.addon||addonName);
        providerDiagnostics[addon.id]=data.diagnostics||null;
        const probe=document.createElement("video");
        streamSets[addon.id]=data.streams.filter(stream=>{
         if(stream.type==="hls")return true;
         if(stream.mime==="video/webm")return probe.canPlayType("video/webm")!=="";
         return probe.canPlayType("video/mp4")!=="";
-       }).map(stream=>({...stream,provider:addon.name+" · "+(stream.provider||"source")}));
-      }else console.info(addon.name+" unavailable:",data.error||"No browser-compatible streams.",data.diagnostics||"");
-      if(response.ok&&!data.streams?.length)console.info(addon.name+" returned no playable streams:",data.diagnostics||"No stream results.");
-     }catch(error){console.info(addon.name+" unavailable:",error?.message||error)}
+       }).map(stream=>({...stream,provider:providerLabels[addon.id]+" · "+(stream.provider||"source")}));
+       if(!streamSets[addon.id].length)console.info(providerLabels[addon.id]+" returned no browser-playable streams:",data.diagnostics||"No stream results.");
+      }else{
+       providerDiagnostics[addon.id]=data.diagnostics||null;
+       console.info(addonName+" unavailable:",data.error||"Addon request failed.",data.diagnostics||"");
+      }
+     }catch(error){console.info(addonName+" unavailable:",error?.message||error)}
     }));
    }
    if(navId!==navigationSequence)return;
    const providerOrder=addons.map(addon=>addon.id);
    let activeProvider=providerOrder.find(key=>streamSets[key]?.length)||providerOrder[0]||"";
    let streams=streamSets[activeProvider]||[];let preferred=streams.find(s=>s.quality==="720p")||streams.find(s=>s.quality==="1080p")||streams[0]||null;const poster=x.backdrop_path?posterUrl(x.backdrop_path,"w1280"):"";
-   const providerOptions=providerOrder.length?providerOrder.map(key=>{const available=Array.isArray(streamSets[key])&&streamSets[key].length;return '<option value="'+key+'" '+(key===activeProvider?"selected ":"")+' >'+esc(providerLabels[key]||"Stremio addon")+(available?"":" · no compatible streams")+'</option>'}).join(""):'<option value="" selected disabled>Connect addons in Settings</option>';
+   const providerStatus=key=>{
+    const d=providerDiagnostics[key],r=d?.rejected||{};
+    if(streamSets[key]?.length)return " · "+streamSets[key].length+" playable";
+    if(!d)return " · unavailable";
+    if(d.accepted>0)return " · browser-incompatible";
+    if(r.notWebReady)return " · "+r.notWebReady+" not web-ready";
+    if(r.torrent)return " · torrent-only";
+    if(d.received===0)return " · no results";
+    return " · no direct streams";
+   };
+   const providerOptions=providerOrder.length?providerOrder.map(key=>{const available=Array.isArray(streamSets[key])&&streamSets[key].length;return '<option value="'+key+'" '+(key===activeProvider?"selected ":"")+' >'+esc(providerLabels[key]||"Stremio addon")+(available?"":"")+esc(providerStatus(key))+'</option>'}).join(""):'<option value="" selected disabled>Connect addons in Settings</option>';
    const options=streams.length?streams.map((s,i)=>'<option value="'+i+'" '+(s===preferred?"selected":"")+'>'+esc(s.quality||"Auto")+' · '+esc(s.filename||s.name||name)+'</option>').join(""):'<option value="" selected disabled>No compatible streams</option>';
    setPage('<main class="playback-page febbox-playback-page"><section class="cinema-player febbox-native-player" id="cinema-player"><div class="febbox-video-stage"><video id="febbox-video" preload="auto" playsinline poster="'+esc(poster)+'"></video><div class="febbox-center-play is-visible" id="febbox-center-play"><button type="button" aria-label="Play video">▶</button></div><div class="febbox-loading" id="febbox-loading"><span class="febbox-spinner"></span><strong>Preparing your stream</strong><small>Building a smooth playback buffer…</small></div><div class="febbox-video-top"><span class="febbox-brand">NYX <i>·</i> <span id="febbox-provider-brand">'+(providerLabels[activeProvider]||"Stremio")+'</span></span><label class="febbox-provider-label">SOURCE <select id="febbox-provider" aria-label="Choose streaming provider">'+providerOptions+'</select></label><span class="febbox-live-status" id="febbox-status">CONNECTING</span></div><div class="febbox-video-controls"><div class="febbox-progress-wrap"><div class="febbox-buffer-track"><span id="febbox-buffer"></span></div><input id="febbox-seek" type="range" min="0" max="1000" value="0" aria-label="Seek video"></div><div class="febbox-control-row"><button type="button" class="febbox-control-play" id="febbox-play" aria-label="Play">▶</button><span class="febbox-clock" id="febbox-time">00:00 / --:--</span><span class="febbox-buffer-label" id="febbox-buffer-label">BUFFERING</span><span class="febbox-control-spacer"></span><label class="febbox-quality-label">QUALITY <select id="febbox-quality">'+options+'</select></label><label class="febbox-speed-label">SPEED <select id="febbox-speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label><button type="button" class="febbox-control-icon" id="febbox-volume" aria-label="Mute">◖))</button><button type="button" class="febbox-control-icon" id="febbox-fullscreen" aria-label="Fullscreen">⛶</button></div></div></div></section></main>',"Now playing · "+name,navId);
    const video=document.querySelector("#febbox-video"),play=document.querySelector("#febbox-play"),center=document.querySelector("#febbox-center-play"),loadingEl=document.querySelector("#febbox-loading"),seek=document.querySelector("#febbox-seek"),time=document.querySelector("#febbox-time"),buffer=document.querySelector("#febbox-buffer"),bufferLabel=document.querySelector("#febbox-buffer-label"),status=document.querySelector("#febbox-status"),quality=document.querySelector("#febbox-quality"),providerPick=document.querySelector("#febbox-provider"),providerBrand=document.querySelector("#febbox-provider-brand"),speed=document.querySelector("#febbox-speed"),volume=document.querySelector("#febbox-volume"),full=document.querySelector("#febbox-fullscreen");
@@ -290,7 +306,7 @@ async function playback(type,id){
      video.pause();video.removeAttribute("src");video.load();preferred=null;
      quality.innerHTML='<option value="" selected disabled>No compatible streams</option>';
      loadingEl.classList.remove("is-hidden");loadingEl.querySelector("strong").textContent="No compatible streams found";
-     loadingEl.querySelector("small").textContent="Try another connected addon or check its configuration.";status.textContent="NO SOURCES";return;
+     loadingEl.querySelector("small").textContent=providerStatus(next).trim().replace(/^·\\s*/,"")+". This addon did not provide a direct browser-playable link.";status.textContent="NO SOURCES";return;
     }
     quality.innerHTML=streams.map((s,i)=>'<option value="'+i+'">'+esc(s.quality||"Auto")+' · '+esc(s.filename||s.name||name)+'</option>').join("");
     preferred=streams.find(s=>s.quality==="720p")||streams.find(s=>s.quality==="1080p")||streams[0];quality.value=String(streams.indexOf(preferred));startStream(preferred,false);
@@ -298,7 +314,7 @@ async function playback(type,id){
    });volume.addEventListener("click",()=>{video.muted=!video.muted;volume.textContent=video.muted?"◖":"◖))"});full.addEventListener("click",()=>{const stage=document.querySelector(".febbox-video-stage");if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.()});document.addEventListener("keydown",event=>{if(!document.querySelector(".febbox-native-player"))return;if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))return;if(event.code==="Space"){event.preventDefault();playToggle()}else if(event.key==="ArrowRight")video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10);else if(event.key==="ArrowLeft")video.currentTime=Math.max(0,video.currentTime-10);else if(event.key.toLowerCase()==="f")full.click();else if(event.key.toLowerCase()==="m")volume.click()});
 
    if(preferred)startStream(preferred,false);
-   else{loadingEl.classList.remove("is-hidden");loadingEl.querySelector("strong").textContent="No compatible streams found";loadingEl.querySelector("small").textContent=addons.length?"Try another connected addon or check its configuration.":"Connect PenguPlay or HdHub in Settings → Integrations.";status.textContent="NO SOURCES"}
+   else{loadingEl.classList.remove("is-hidden");loadingEl.querySelector("strong").textContent="No direct browser-playable streams";const d=providerDiagnostics[activeProvider],r=d?.rejected||{};loadingEl.querySelector("small").textContent=addons.length?(r.notWebReady?providerLabels[activeProvider]+" returned "+r.notWebReady+" streams marked not web-ready; these need an external player or addon-side conversion.":"No compatible direct links were returned. Check the source dropdown for addon diagnostics."):"Connect PenguPlay or HdHub in Settings → Integrations.";status.textContent="NO SOURCES"}
    trackWatch({...x,media_type:type,genre_ids:(x.genres||[]).map(g=>g.id)},type==="tv"?selectedSeason:null,type==="tv"?selectedEpisode:null,(x.runtime||x.episode_run_time?.[0]||45)*60);
    return;
   }
