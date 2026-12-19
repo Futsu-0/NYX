@@ -237,24 +237,31 @@ function stremioManifestUrl(value){
  return u.href;
 }
 function stremioPlayableStreams(items){
- const out=[],diagnostics={received:Array.isArray(items)?items.length:0,accepted:0,rejected:{torrent:0,notWebReady:0,unsupportedUrl:0,unsupportedContainer:0,unsupportedCodec:0}};
+ const out=[],diagnostics={received:Array.isArray(items)?items.length:0,accepted:0,rejected:{torrent:0,notWebReady:0,unsupportedUrl:0,unsupportedContainer:0,unsupportedCodec:0},samples:[]};
+ const reject=(reason,item,parsed)=>{
+  diagnostics.rejected[reason]++;
+  if(diagnostics.samples.length<6){
+   const hints=item?.behaviorHints||{};
+   diagnostics.samples.push({reason,name:String(item?.name||"Unnamed source").slice(0,100),filename:String(hints.filename||item?.filename||"").slice(0,140),host:parsed?.hostname||"",mime:String(item?.mimeType||hints.mimeType||"").slice(0,80),notWebReady:hints.notWebReady===true});
+  }
+ };
  for(const item of Array.isArray(items)?items:[]){
   const url=String(item?.url||"").trim(),hints=item?.behaviorHints||{},filename=String(hints.filename||item?.filename||"");
-  if(item?.infoHash){diagnostics.rejected.torrent++;continue}
-  if(hints.notWebReady===true){diagnostics.rejected.notWebReady++;continue}
-  let parsed;try{parsed=new URL(url)}catch{diagnostics.rejected.unsupportedUrl++;continue}
-  if(parsed.protocol!=="https:"){diagnostics.rejected.unsupportedUrl++;continue}
+  if(item?.infoHash){reject("torrent",item);continue}
+  let parsed;try{parsed=new URL(url)}catch{reject("unsupportedUrl",item);continue}
+  if(parsed.protocol!=="https:"){reject("unsupportedUrl",item,parsed);continue}
+  if(hints.notWebReady===true){reject("notWebReady",item,parsed);continue}
   const descriptor=(filename+" "+String(item?.name||"")+" "+String(item?.description||"")+" "+parsed.pathname).toLowerCase();
-  if(/\.mkv(?:$|[?#\s])/i.test(descriptor)){diagnostics.rejected.unsupportedContainer++;continue}
-  if(/\.(?:avi|mov|wmv|flv|ts|m2ts|mpg|mpeg|iso)(?:$|[?#\s])/i.test(descriptor)){diagnostics.rejected.unsupportedContainer++;continue}
-  if(/\b(dts|truehd|eac3|dolby\s?vision)\b/i.test(descriptor)){diagnostics.rejected.unsupportedCodec++;continue}
+  if(/\.mkv(?:$|[?#\s])/i.test(descriptor)){reject("unsupportedContainer",item,parsed);continue}
+  if(/\.(?:avi|mov|wmv|flv|ts|m2ts|mpg|mpeg|iso)(?:$|[?#\s])/i.test(descriptor)){reject("unsupportedContainer",item,parsed);continue}
+  if(/\b(dts|truehd|eac3|dolby\s?vision)\b/i.test(descriptor)){reject("unsupportedCodec",item,parsed);continue}
   const path=(filename||parsed.pathname).toLowerCase();
   const ext=path.match(/\.(m3u8|mp4|m4v|webm)(?:$|[?#])/i)?.[1]?.toLowerCase()||"";
-  if(/\.(?:srt|vtt|ass|ssa|jpg|jpeg|png|m4a|mp3|aac|flac|zip|rar)(?:$|[?#])/i.test(path)){diagnostics.rejected.unsupportedContainer++;continue}
+  if(/\.(?:srt|vtt|ass|ssa|jpg|jpeg|png|m4a|mp3|aac|flac|zip|rar)(?:$|[?#])/i.test(path)){reject("unsupportedContainer",item,parsed);continue}
   const mime=String(item?.mimeType||hints.mimeType||"").toLowerCase();
-  const type=ext==="m3u8"||mime.includes("mpegurl")?"hls":"file";
-  const streamMime=ext==="webm"||mime.includes("webm")?"video/webm":type==="hls"?"application/vnd.apple.mpegurl":mime.startsWith("video/")?mime:"video/mp4";
-  out.push({url,name:String(item?.name||"Stremio source").slice(0,160),description:String(item?.description||"").slice(0,240),filename:filename.slice(0,180),quality:(String(item?.name||"")+" "+String(item?.description||"")).match(/(2160p|4k|1080p|720p|480p)/i)?.[1]||"Auto",type,provider:String(item?.name||"Stremio").slice(0,80),mime:streamMime});
+  const streamType=ext==="m3u8"||mime.includes("mpegurl")?"hls":"file";
+  const streamMime=ext==="webm"||mime.includes("webm")?"video/webm":streamType==="hls"?"application/vnd.apple.mpegurl":mime.startsWith("video/")?mime:"video/mp4";
+  out.push({url,name:String(item?.name||"Stremio source").slice(0,160),description:String(item?.description||"").slice(0,240),filename:filename.slice(0,180),quality:(String(item?.name||"")+" "+String(item?.description||"")).match(/(2160p|4k|1080p|720p|480p)/i)?.[1]||"Auto",type:streamType,provider:String(item?.name||"Stremio").slice(0,80),mime:streamMime});
  }
  diagnostics.accepted=out.length;
  return {streams:out,diagnostics};
