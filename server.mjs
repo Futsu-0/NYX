@@ -172,7 +172,7 @@ function videasyDecrypt(payload,seed,secondKey){
  let a=u(hash(h^hash(u((Number(secondKey)>>>0)^2654435769)))),S=new Array(61);
  for(let i=0;i<8;i++){if((i*(i+1)&1)===0){const idx=a%61;a=rot(a+u(2654435769),7+(7&i));S[idx]=u(a^hash(a));a=hash(u(a+idx))}else S[i]=TABLE[15&i]}
  let acc=u(hash(2779096485^a));const bytes=Buffer.from(payload.replace(/-/g,"+").replace(/_/g,"/").padEnd(4*Math.ceil(payload.length/4),"="),"base64");
- for(let i=0,ctr=0;i<bytes.length;ctr++){const n=acc%61,inSet=0-Number(n in S),d=S[n]>>>0,x=u(d^m(2654435769,ctr+1)),y=u((acc^x)|(acc&x&inSet)),next=hash(u(rot(u(y+acc),31&n)^rot(acc,31&Math.imul(n,7))+2654435769));S[n]=next;acc=next;const b=next;bytes[i++]^=b&255;if(i<bytes.length)bytes[i++]^=(b>>>8)&255;if(i<bytes.length)bytes[i++]^=(b>>>16)&255;if(i<bytes.length)bytes[i++]^=(b>>>24)&255}
+ for(let i=0,ctr=0;i<bytes.length;ctr++){const n=acc%61,inSet=0-Number(n in S),d=S[n]>>>0,x=u(d^m(2654435769,ctr+1)),y=u((acc^x)|(acc&x&inSet)),next=hash(u((rot(u(y+acc),31&n)^rot(acc,31&Math.imul(n,7)))+2654435769));S[n]=next;acc=next;const b=next;bytes[i++]^=b&255;if(i<bytes.length)bytes[i++]^=(b>>>8)&255;if(i<bytes.length)bytes[i++]^=(b>>>16)&255;if(i<bytes.length)bytes[i++]^=(b>>>24)&255}
  for(let i=0;i<MAGIC.length;i++)if(bytes[i]!==MAGIC[i])throw Error("Videasy returned an unreadable source response.");
  return bytes.subarray(MAGIC.length).toString("utf8");
 }
