@@ -10,6 +10,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const STREMIO_ADDONS=[{id:"pengu",name:"PenguPlay"},{id:"hdhub",name:"HdHub"},{id:"custom",name:"Custom addon"}];
 function readStremioAddons(){try{const value=JSON.parse(localStorage.getItem("nyx.stremio.addons.v1")||"[]");return Array.isArray(value)?value.filter(x=>x&&["pengu","hdhub","custom"].includes(x.id)&&typeof x.url==="string"&&x.url.startsWith("https://")):[]}catch{return[]}}
 function saveStremioAddons(items){localStorage.setItem("nyx.stremio.addons.v1",JSON.stringify(items))}
+if(localStorage.getItem("nyx.player.provider")==="febbox")localStorage.setItem("nyx.player.provider","ovidads");
 function stremioSettingsMarkup(){
  const saved=readStremioAddons();
  return '<div class="stremio-integrations"><div class="integration-card-head"><div><strong>Stremio addons</strong><p>Connect your own addon URLs. Connections are saved on this device and are not shared with other users.</p></div><span class="integration-mark">S</span></div><div class="stremio-addon-grid">'+STREMIO_ADDONS.map(addon=>{
