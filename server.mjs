@@ -93,6 +93,27 @@ async function febResolve(body){
  if(!streams.length)throw new Error("FEBBox did not return a browser-compatible direct video link. Try another server.");
  const rank={"4K":0,"1080p":1,"720p":2,"480p":3,"360p":4,"Original":5};streams.sort((a,b)=>(rank[a.quality]??9)-(rank[b.quality]??9));return {streams:streams.slice(0,12),source:"FEBBox"};
 }
+
+async function pstreamResolve(body){
+ const id=String(body.tmdbId||"").trim(),type=body.type==="tv"?"tv":"movie",season=Number(body.season)||null,episode=Number(body.episode)||null;
+ if(!/^\\d{1,12}$/.test(id))throw Error("A valid TMDB ID is required.");
+ if(type==="tv"&&(!season||!episode))throw Error("Choose a season and episode first.");
+ if(!TMDB_API_KEY)throw Error("TMDB_API_KEY is not configured on the server.");
+ const cacheKey="pstream-imdb:"+type+":"+id,old=febboxCache.get(cacheKey);let imdb=old&&old.until>Date.now()?old.value:null;
+ if(!imdb){const r=await fetch("https://api.themoviedb.org/3/"+type+"/"+id+"/external_ids?api_key="+encodeURIComponent(TMDB_API_KEY),{headers:{accept:"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("TMDB could not look up this title's IMDb ID.");const d=await r.json();imdb=String(d.imdb_id||"");if(!/^tt\\d+$/.test(imdb))throw Error("TMDB has no IMDb ID for this title.");febboxCache.set(cacheKey,{value:imdb,until:Date.now()+86400000})}
+ const endpoint=type==="movie"?"https://fed-api.pstream.mov/movie/"+imdb:"https://fed-api.pstream.mov/tv/"+imdb+"/"+season+"/"+episode;
+ const r=await fetch(endpoint,{headers:{accept:"pstream.org",origin:"https://pstream.mov",referer:"https://pstream.mov/media/tmdb-"+type+"-"+imdb,region:"Asia","user-agent":FEB_UA},signal:AbortSignal.timeout(18000)});
+ if(!r.ok)throw Error("PStream returned HTTP "+r.status+".");
+ const d=await r.json(),out=[];
+ const add=(url,q,label)=>{try{const u=new URL(url);if(u.protocol==="https:"&&/\\.(mp4|m4v|webm)(\\?|$)/i.test(u.pathname+u.search))out.push({url:u.href,quality:String(q||"Auto").replace(/2160|4k/i,"4K").replace(/1080/i,"1080p").replace(/720/i,"720p").replace(/480/i,"480p"),filename:String(label||d.name||"PStream")})}catch{}};
+ if(d?.streams&&typeof d.streams==="object"){for(const [q,url] of Object.entries(d.streams))if(typeof url==="string")add(url,q,d.name)}
+ else if(Array.isArray(d?.sources)){for(const x of d.sources)add(x.url,x.quality,d.name)}
+ else if(Array.isArray(d?.data)){for(const x of d.data)add(x.url||x.file,x.quality||x.label,d.name)}
+ if(!out.length)throw Error("PStream returned no browser-compatible MP4/WebM streams.");
+ const rank={"4K":0,"1080p":1,"720p":2,"480p":3,"360p":4};out.sort((a,b)=>(rank[a.quality]??5)-(rank[b.quality]??5));
+ return {source:"PStream",streams:out.slice(0,12)};
+}
+
 async function readJsonBody(req,max=14000){let raw="";for await(const chunk of req){raw+=chunk;if(raw.length>max)throw new Error("Request is too large.")}return JSON.parse(raw||"{}")}
 
 function rateLimited(req){const key=req.socket.remoteAddress||"unknown",now=Date.now(),bucket=tmdbBuckets.get(key);if(!bucket||now-bucket.startedAt>=60000){tmdbBuckets.set(key,{startedAt:now,count:1});return false}bucket.count++;return bucket.count>180;}
@@ -132,6 +153,14 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return send(res,502,{valid:false,message:"FebBox could not be reached right now. Try again shortly."});
     }
+  }
+
+
+  if (req.method === "POST" && url.pathname === "/api/pstream/resolve") {
+    const ip=req.socket.remoteAddress||"unknown",now=Date.now(),key="pstream:"+ip,b=febboxPlaybackBuckets.get(key);
+    if(b&&now-b.startedAt<60000&&b.count>=18)return send(res,429,{error:"Too many PStream requests. Wait a moment and try again."});
+    if(!b||now-b.startedAt>=60000)febboxPlaybackBuckets.set(key,{startedAt:now,count:1});else b.count++;
+    try{return send(res,200,await pstreamResolve(await readJsonBody(req,4000)))}catch(error){return send(res,502,{error:error?.message||"PStream could not resolve this title."})}
   }
 
   if (req.method === "POST" && url.pathname === "/api/febbox/resolve") {
